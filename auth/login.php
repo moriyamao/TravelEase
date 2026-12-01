@@ -13,6 +13,11 @@ if (is_logged_in()) {
 
 $errors = [];
 $email  = '';
+$notice = null;
+if (($_SESSION['auth_notice'] ?? null) === 'idle_timeout') {
+    unset($_SESSION['auth_notice']);
+    $notice = 'You were signed out after 30 minutes of inactivity. Please sign in again.';
+}
 
 // Failed sign-ins are limited in the database (survives new sessions and
 // dropped cookies): 10 per email address and 50 per IP address in 15 minutes.
@@ -68,8 +73,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // password_hash can be NULL for a future Google-only account
             // (no password set) — treat that the same as a failed login
             // here rather than passing null into password_verify().
-            if (!$user || $user['password_hash'] === null
-                || !password_verify($password, $user['password_hash'])) {
+            if (!$user || $user['password_hash'] === null) {
+                // Do the same hashing work as a real password check, so the
+                // response time does not reveal whether the email has an account.
+                password_hash($password, PASSWORD_DEFAULT);
+                // The reserved slots stay counted: this is a failure.
+                $errors[] = 'Incorrect email or password.';
+            } elseif (!password_verify($password, $user['password_hash'])) {
                 // The reserved slots stay counted: this is a failure.
                 $errors[] = 'Incorrect email or password.';
             } elseif ($user['email_verified_at'] === null) {
@@ -78,11 +88,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $refundSlots();   // successful sign-in: not a failure
                 session_regenerate_id(true);
+                unset($_SESSION['csrf_token']);   // a new form token for the signed-in session
                $_SESSION['user_id']    = (int) $user['id'];
                $_SESSION['user_role']  = $user['role'];
                $_SESSION['user_name']  = $user['name'];
                $_SESSION['user_email'] = $user['email'];
                $_SESSION['authenticated_at'] = time(); // FR-34: recent sign-in check for account deletion
+               $_SESSION['last_activity'] = time();
 
                 // Go straight to the role's dashboard (role was just read
                 // from the database above); that page re-checks access.
@@ -107,6 +119,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <main class="auth-container" id="main-content">
         <?php if (isset($_GET['account_deleted'])): ?>
             <p class="success-message" role="status">Your account was deleted.</p>
+        <?php endif; ?>
+        <?php if ($notice): ?>
+            <p class="notice notice-warning" role="status"><?= htmlspecialchars($notice, ENT_QUOTES, 'UTF-8') ?></p>
         <?php endif; ?>
         <h1>Sign in to TravelEase</h1>
 

@@ -2,7 +2,14 @@
 /**
  * Secure session bootstrap.
  * Include this at the top of every PHP entry point BEFORE any output.
+ *
+ * Background polling endpoints define TE_PASSIVE_REQUEST before including
+ * this file: they still end an idle session, but they do not count as
+ * activity, so an open tab that polls cannot keep an unattended session alive.
  */
+
+// Signed-in sessions end after 30 minutes without user activity.
+const SESSION_IDLE_SECONDS = 1800;
 
 if (session_status() === PHP_SESSION_NONE) {
     // Render terminates TLS at its proxy and forwards plain HTTP, so HTTPS is
@@ -12,6 +19,13 @@ if (session_status() === PHP_SESSION_NONE) {
     $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https'
         || getenv('APP_ENV') === 'production';
+
+    // Strict mode refuses session IDs the server did not create, so a visitor
+    // cannot be handed an ID chosen by someone else (session fixation).
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    // PHP's own cleanup must not delete a session before the idle limit below.
+    ini_set('session.gc_maxlifetime', (string) (SESSION_IDLE_SECONDS * 2));
 
     session_set_cookie_params([
         'lifetime' => 0,
@@ -23,4 +37,18 @@ if (session_status() === PHP_SESSION_NONE) {
     ]);
 
     session_start();
+
+    if (isset($_SESSION['user_id'])) {
+        $lastActivity = $_SESSION['last_activity'] ?? null;
+        if (is_int($lastActivity) && time() - $lastActivity > SESSION_IDLE_SECONDS) {
+            // Idle too long: sign out and start a fresh, empty session that
+            // only carries the notice for the sign-in page.
+            $_SESSION = [];
+            session_regenerate_id(true);
+            $_SESSION['auth_notice'] = 'idle_timeout';
+        } elseif (!is_int($lastActivity) || !defined('TE_PASSIVE_REQUEST')) {
+            // Sessions created before this check existed start counting now.
+            $_SESSION['last_activity'] = time();
+        }
+    }
 }

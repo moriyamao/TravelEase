@@ -85,8 +85,12 @@ def canonical_links(links, page):
 class Client:
     def __init__(self, base):
         self.base = base
+        self.jar = http.cookiejar.CookieJar()
         self.opener = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()), NoRedirect())
+            urllib.request.HTTPCookieProcessor(self.jar), NoRedirect())
+
+    def session_id(self):
+        return next((c.value for c in self.jar if c.name == 'PHPSESSID'), None)
 
     def request(self, path, data=None, headers=None):
         body = ((json.dumps(data).encode() if (headers or {}).get('Content-Type') == 'application/json'
@@ -753,6 +757,55 @@ echo 'OK';
             status, _, body = chat_request('owner', message=question)
             check('how-to retains general support ' + question, status == 200 and len(chat_payloads) == calls + 1
                   and b'Saved trip status' not in body)
+        # Session hardening: strict session IDs, new CSRF token at sign-in,
+        # 30-minute idle timeout, and background polls that are not activity.
+        session_dir = work / 'sessions-ux'
+        forged = 'teforgedsession0123456789abcdef'
+        status, headers, _ = Client(base).request('/auth/login.php', headers={'Cookie': 'PHPSESSID=' + forged})
+        issued = re.search(r'PHPSESSID=([^;]+)', headers.get('Set-Cookie') or '')
+        check('server refuses a session ID it did not issue', status == 200 and issued is not None
+              and issued[1] != forged and not (session_dir / ('sess_' + forged)).exists())
+        fresh = Client(base)
+        before_token = fresh.token('/auth/login.php')
+        fresh.request('/auth/login.php', {'csrf_token': before_token, 'email': 'ui-owner@example.test', 'password': PASSWORD})
+        check('sign-in issues a new CSRF token', fresh.token('/profile.php') != before_token)
+
+        def set_last_activity(client, seconds_ago):
+            time.sleep(.3)   # let PHP finish writing the session file
+            path = session_dir / ('sess_' + client.session_id())
+            data = path.read_text(encoding='utf-8')
+            assert 'last_activity|i:' in data, 'no last_activity in session'
+            path.write_text(re.sub(r'last_activity\|i:\d+;', f'last_activity|i:{int(time.time()) - seconds_ago};', data),
+                            encoding='utf-8')
+
+        def last_activity_age(client):
+            time.sleep(.3)
+            data = (session_dir / ('sess_' + client.session_id())).read_text(encoding='utf-8')
+            return int(time.time()) - int(re.search(r'last_activity\|i:(\d+);', data)[1])
+
+        idle = Client(base).login('owner')
+        set_last_activity(idle, 1700)
+        check('activity within 30 minutes keeps the session', idle.request('/customer/dashboard.php')[0] == 200
+              and last_activity_age(idle) < 60)
+        set_last_activity(idle, 1700)
+        check('support poll does not count as activity', idle.request('/customer/escalation_messages.php')[0] == 200
+              and last_activity_age(idle) >= 1700)
+        set_last_activity(idle, 1801)
+        status, headers, _ = idle.request('/customer/dashboard.php')
+        check('session ends after 30 idle minutes', status == 302
+              and (headers.get('Location') or '').endswith('/auth/login.php'))
+        status, _, body = idle.request('/auth/login.php')
+        check('sign-in page explains the idle sign-out', status == 200 and b'30 minutes of inactivity' in body)
+        check('idle sign-out notice is shown once and session stays signed out',
+              b'30 minutes of inactivity' not in idle.request('/auth/login.php')[2]
+              and idle.request('/customer/dashboard.php')[0] == 302)
+        poller = Client(base).login('owner')
+        set_last_activity(poller, 1801)
+        check('idle session also ends on a background poll',
+              poller.request('/customer/escalation_messages.php')[0] == 302
+              and poller.request('/customer/dashboard.php')[0] == 302)
+        expose = run([args.php, '-c', production_ini, '-r', "echo json_encode(ini_get('expose_php'));"], env=env)
+        check('production PHP settings hide the PHP version header', json.loads(expose.stdout) in ['', '0'])
         if args.node:
             assert args.modules, '--modules is required with --node'
             browser = subprocess.run([args.node, str(ROOT / 'tests/launcher_smoke.cjs'), args.modules, base, str(work)],

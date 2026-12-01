@@ -110,6 +110,8 @@ try {
 function log_in_user(int $userId, string $role, string $name, string $email): void
 {
     session_regenerate_id(true);
+    unset($_SESSION['csrf_token']);   // a new form token for the signed-in session
+    $_SESSION['last_activity'] = time();
     $_SESSION['user_id']    = $userId;
     $_SESSION['user_role']  = $role;
     $_SESSION['user_name']  = $name;
