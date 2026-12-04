@@ -84,7 +84,9 @@ $updated = 'December 4, 2026';
             <h3>What is stored</h3>
             <ul>
                 <li>Your account: name, email address, a hashed password (or your Google account ID), role, email-verification status and notification settings.</li>
-                <li>An optional profile picture you upload. It is stored on the application server, not in separate long-term storage, so it can be lost when the service is redeployed.</li>
+                <li>An optional profile picture you upload, stored in private file storage (Supabase) and shown only to you.</li>
+                <li>Sign-in history: for each sign-in attempt to your account, the time, whether it worked, the method (password or Google), your IP address and your browser's description. It is kept for 90 days. You can see your own history on your Profile page, and it is included in "Download my data". An approximate city-level location is looked up for display (see ipapi.co below) and cached for 30 days.</li>
+                <li>Daily totals of landing page views, demo views, sign-ups, verified emails and first trips. These are counts only, with no cookies, IP addresses or account links.</li>
                 <li>Trip content you and your co-travellers enter: trip details and time zone, itinerary activities, votes and comments, budgets and expenses, saved places, bookings, reminders and invitations.</li>
                 <li>An activity history for each trip, and in-app notifications. These use general wording and do not copy comment text, booking codes or reminder titles.</li>
                 <li>Support conversations that are passed to staff (see the AI disclaimer).</li>
@@ -94,7 +96,7 @@ $updated = 'December 4, 2026';
                 <li>Trip members see a trip's shared content according to their role, as described above.</li>
                 <li>Personal reminders are visible only to the person they belong to, not even the trip owner.</li>
                 <li>Support staff see the support conversations passed to them and how many trips that customer is on. They see a trip's details and itinerary only if its owner shares it from an open support request, read-only and only until the owner stops sharing, the request is resolved or the trip changes owner. They never see comments, expenses, bookings, reminders or other members' identities, and cannot change trips.</li>
-                <li>Administrators can list user accounts, change roles and delete accounts.</li>
+                <li>Administrators can list user accounts, change roles and delete accounts, see the daily sign-up totals, and look up an account's sign-in history (times, IP addresses, approximate locations and browsers) to investigate account security.</li>
             </ul>
             <h3>Private attachments</h3>
             <p>
@@ -198,6 +200,8 @@ $updated = 'December 4, 2026';
                 <dd>The trip page's budget card loads European Central Bank exchange rates from Frankfurter to show totals in another currency. Your browser sends only the currency codes; amounts are converted on your device.</dd>
                 <dt>ExchangeRate-API</dt>
                 <dd>Supplies exchange rates for currencies the European Central Bank does not publish (Vietnamese dong, New Taiwan dollar and UAE dirham). Your browser sends only the trip's currency code.</dd>
+                <dt>ipapi.co</dt>
+                <dd>Gives the approximate city, region and country for the IP address of a sign-in, when you or an administrator view sign-in history. Our server sends it only that IP address. Private and local addresses are never sent, and results are cached for 30 days.</dd>
                 <dt>GitHub Actions</dt>
                 <dd>A scheduled job calls TravelEase about every five minutes to process due reminders and remove retired document files, and an administrator can run a database migration check the same way. The calls carry only a secret job key, not personal information.</dd>
             </dl>

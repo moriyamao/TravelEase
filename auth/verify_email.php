@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/funnel.php';
 
 $message = 'This verification link is invalid or has expired.';
 $verified = false;
@@ -24,6 +25,7 @@ if (is_string($token) && preg_match('/^[a-f0-9]{64}$/', $token)) {
             $pdo->commit();
             $verified = true;
             $message = 'Your email is verified. You can now sign in.';
+            record_funnel_event($pdo, 'email_verified');
         } else {
             $pdo->rollBack();
             // Mail apps and link scanners often open a link before the person

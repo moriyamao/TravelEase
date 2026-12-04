@@ -12,6 +12,8 @@ if (is_logged_in()) {
     header('Location: /includes/redirect_dashboard.php');
     exit;
 }
+require_once __DIR__ . '/../includes/funnel.php';
+funnel_count_view('landing_view');
 ?>
 <!DOCTYPE html>
 <html lang="en">

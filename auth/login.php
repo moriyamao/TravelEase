@@ -5,6 +5,7 @@ require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/validation.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/rate_limit.php';
+require_once __DIR__ . '/../includes/signin_history.php';
 
 if (is_logged_in()) {
     header('Location: /includes/redirect_dashboard.php');
@@ -86,17 +87,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Do the same hashing work as a real password check, so the
                 // response time does not reveal whether the email has an account.
                 password_hash($password, PASSWORD_DEFAULT);
+                if ($user) {
+                    record_login_event($pdo, (int) $user['id'], 'password', 'wrong_password');   // Google-only account
+                }
                 // The reserved slots stay counted: this is a failure.
                 $errors[] = 'Incorrect email or password.';
             } elseif (!password_verify($password, $user['password_hash'])) {
+                record_login_event($pdo, (int) $user['id'], 'password', 'wrong_password');
                 // The reserved slots stay counted: this is a failure.
                 $errors[] = 'Incorrect email or password.';
             } elseif ($user['email_verified_at'] === null) {
                 $refundSlots();   // correct password: not a failure
+                record_login_event($pdo, (int) $user['id'], 'password', 'unverified');
                 $needsVerification = true;
                 $errors[] = 'Please verify your email address before signing in. Open the link we emailed you, or send a new one below.';
             } else {
                 $refundSlots();   // successful sign-in: not a failure
+                record_login_event($pdo, (int) $user['id'], 'password', 'success');
                 session_regenerate_id(true);
                 unset($_SESSION['csrf_token']);   // a new form token for the signed-in session
                $_SESSION['user_id']    = (int) $user['id'];

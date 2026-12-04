@@ -121,3 +121,19 @@
 .form-card .packing-list button.link-danger:hover { background: none; text-decoration: underline; }
 .form-card .packing-add button.btn-primary { width: auto; margin-top: 1.72rem; padding: 0 1.2rem; min-height: 46px; font-size: .9rem; box-shadow: 0 2px 0 var(--stamp-dark); }
 @media (max-width: 640px) { .form-card .packing-add button.btn-primary { width: 100%; margin-top: .8rem; } }
+
+/* ---- Dashboard getting started ---- */
+.home-onboarding { margin: 0 0 var(--space-5); padding: clamp(1.1rem, 2.6vw, 1.6rem); border: 1px solid var(--line); border-left: 4px solid var(--stamp); border-radius: var(--radius); background: var(--paper-white); box-shadow: var(--shadow-sm); }
+.onboarding-head { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.onboarding-head h2 { margin: .3rem 0 0; font-size: clamp(1.25rem, 2.4vw, 1.6rem); }
+.onboarding-hide { min-height: 36px; padding: 0 .8rem; border: 1px solid var(--line-dark); border-radius: 999px; background: var(--paper-white); color: var(--ink-muted); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; }
+.onboarding-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin: 1rem 0 .4rem; padding: 0; list-style: none; }
+.onboarding-steps li { display: flex; gap: .7rem; align-items: start; padding: .8rem .9rem; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.onboarding-steps li.is-done { opacity: .7; }
+.onboarding-steps strong, .onboarding-steps small { display: block; }
+.onboarding-steps strong a { color: var(--stamp-dark); }
+.onboarding-steps small { margin-top: .15rem; color: var(--ink-muted); font-size: .8rem; }
+.onboarding-num { display: grid; place-items: center; flex: none; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--ink); color: #fff; font-size: .8rem; font-weight: 700; }
+.onboarding-steps li.is-done .onboarding-num { background: var(--route); }
+.onboarding-demo { margin: .4rem 0 0; color: var(--ink-muted); font-size: .85rem; }
+@media (max-width: 760px) { .onboarding-steps { grid-template-columns: 1fr; } }

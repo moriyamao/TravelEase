@@ -5,6 +5,8 @@ require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/validation.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/google_auth.php';
+require_once __DIR__ . '/../includes/signin_history.php';
+require_once __DIR__ . '/../includes/funnel.php';
 
 header('Content-Type: application/json');
 
@@ -61,6 +63,7 @@ try {
     $user = $stmt->fetch();
 
     if ($user) {
+       record_login_event($pdo, (int) $user['id'], 'google', 'success');
        log_in_user((int) $user['id'], $user['role'], $user['name'], $user['email']);
         echo json_encode(['redirect' => '/includes/redirect_dashboard.php']);
         exit;
@@ -93,6 +96,9 @@ try {
     ]);
 
     $newUserId = (int) $pdo->lastInsertId();
+    record_login_event($pdo, $newUserId, 'google', 'success');
+    record_funnel_event($pdo, 'signup');
+    record_funnel_event($pdo, 'email_verified');   // Google already verified the address
     log_in_user($newUserId, 'customer', $name, $email);
     echo json_encode(['redirect' => '/includes/redirect_dashboard.php']);
 

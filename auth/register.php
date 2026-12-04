@@ -6,6 +6,7 @@ require_once __DIR__ . '/../includes/validation.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/email_verification.php';
 require_once __DIR__ . '/../includes/rate_limit.php';
+require_once __DIR__ . '/../includes/funnel.php';
 
 // Already logged in? No need to register again.
 if (is_logged_in()) {
@@ -87,6 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ]);
 
                     $userId = (int) $pdo->lastInsertId();
+                    record_funnel_event($pdo, 'signup');
 
                     if (!send_email_verification($pdo, $userId, $email, $name)) {
                         error_log('TravelEase: verification email not sent after registration.');
