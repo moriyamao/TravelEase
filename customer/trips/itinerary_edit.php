@@ -98,8 +98,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $title     = trim($_POST['title'] ?? '');
         $location  = trim($_POST['location'] ?? '');
         $notes     = trim($_POST['notes'] ?? '');
-        $estimated = trim($_POST['estimated_cost'] ?? '');
-        $actual    = trim($_POST['actual_cost'] ?? '');
+        $estimated = normalize_money_input($_POST['estimated_cost'] ?? '');
+        $actual    = normalize_money_input($_POST['actual_cost'] ?? '');
         // FR-19 fields. A form that does not send them (older page) keeps
         // the activity's current end time, category and assignee.
         $postString = fn(string $key, string $current): string =>
@@ -262,7 +262,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </ul>
             <?php endif; ?>
 
-            <form method="post" action="/customer/trips/itinerary_edit.php?id=<?= (int) $itemId ?>" novalidate>
+            <form method="post" action="/customer/trips/itinerary_edit.php?id=<?= (int) $itemId ?>" novalidate data-live-validate>
                 <?= csrf_field() ?>
                 <input type="hidden" name="id" value="<?= (int) $itemId ?>">
                 <input type="hidden" name="version" value="<?= htmlspecialchars($formVersion, ENT_QUOTES, 'UTF-8') ?>">
@@ -272,13 +272,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <?php endif; ?>
 
                 <label for="title">Title</label>
-                <input type="text" id="title" name="title" required maxlength="150"
+                <input type="text" id="title" name="title" required maxlength="150" data-label="Title"
                        value="<?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?>">
 
                 <div class="form-row">
                     <div>
                         <label for="item_date">Date</label>
-                        <input type="date" id="item_date" name="item_date" required
+                        <input type="date" id="item_date" name="item_date" required data-label="Date"
                                min="<?= htmlspecialchars($item['trip_start'], ENT_QUOTES, 'UTF-8') ?>"
                                max="<?= htmlspecialchars($item['trip_end'], ENT_QUOTES, 'UTF-8') ?>"
                                value="<?= htmlspecialchars($itemDate, ENT_QUOTES, 'UTF-8') ?>">
@@ -290,7 +290,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                     <div>
                         <label for="end_time">End time (optional)</label>
-                        <input type="time" id="end_time" name="end_time"
+                        <input type="time" id="end_time" name="end_time" data-start-time="item_time" data-label="End time"
                                value="<?= htmlspecialchars($endTime, ENT_QUOTES, 'UTF-8') ?>">
                     </div>
                 </div>
@@ -326,13 +326,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="form-row">
                     <div>
                         <label for="estimated_cost">Estimated cost in <?= htmlspecialchars($item['budget_currency'], ENT_QUOTES, 'UTF-8') ?> (optional)</label>
-                        <input type="text" inputmode="decimal" id="estimated_cost" name="estimated_cost"
+                        <input type="text" inputmode="decimal" id="estimated_cost" name="estimated_cost" data-rule="money" data-label="Estimated cost"
                                placeholder="e.g. 1500.00"
                                value="<?= htmlspecialchars($estimated, ENT_QUOTES, 'UTF-8') ?>">
                     </div>
                     <div>
                         <label for="actual_cost">Actual cost in <?= htmlspecialchars($item['budget_currency'], ENT_QUOTES, 'UTF-8') ?> (optional)</label>
-                        <input type="text" inputmode="decimal" id="actual_cost" name="actual_cost"
+                        <input type="text" inputmode="decimal" id="actual_cost" name="actual_cost" data-rule="money" data-label="Actual cost"
                                placeholder="e.g. 1620.00"
                                value="<?= htmlspecialchars($actual, ENT_QUOTES, 'UTF-8') ?>">
                     </div>
@@ -345,5 +345,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </form>
         </div>
     </main>
+    <script src="/assets/js/form-validation.js" defer></script>
 </body>
 </html>

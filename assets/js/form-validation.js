@@ -7,7 +7,10 @@
  *   data-rule="name" | "password" | "money"
  *   data-match="other-field-id"    must equal that field (confirm password)
  *   data-after="other-field-id"    date on or after that field's date
+ *   data-start-time="field-id"     end time: needs that start time and must be later
  *   data-label="Trip name"         name used in messages (defaults to the <label>)
+ *   pattern="..."                  checked against the whole value; message from
+ *                                  data-pattern-message
  *   data-hint="2–100 characters"   grey help text shown until there is an error
  *
  * Form options:
@@ -86,16 +89,34 @@
             if (!MONEY.test(value.replace(/,/g, ''))) return label + ' must be a number with up to 2 decimal places, like 25000 or 1500.50.';
         }
 
+        var pattern = field.getAttribute('pattern');
+        if (pattern) {
+            var re;
+            try { re = new RegExp('^(?:' + pattern + ')$', 'u'); } catch (e) { re = null; }
+            if (re && !re.test(value)) {
+                return field.dataset.patternMessage || (label + ' is not in the right format.');
+            }
+        }
+
         if (field.dataset.match) {
             var other = document.getElementById(field.dataset.match);
             if (other && other.value !== raw) return 'Passwords do not match.';
         }
 
-        if (type === 'date') {
+        if (field.dataset.startTime) {
+            var startField = document.getElementById(field.dataset.startTime);
+            if (startField && !startField.value) return 'Add a start time before adding an end time.';
+            if (startField && value <= startField.value) return 'End time must be later than the start time on the same day.';
+        }
+
+        if (type === 'date' || type === 'datetime-local') {
             var minDate = field.getAttribute('min');
             var maxDate = field.getAttribute('max');
-            if ((minDate && value < minDate) || (maxDate && value > maxDate)) {
-                return label + ' must be between ' + minDate + ' and ' + maxDate + '.';
+            var tooEarly = minDate && value < minDate, tooLate = maxDate && value > maxDate;
+            if (tooEarly || tooLate) {
+                if (type === 'datetime-local') return tooEarly ? 'Choose a time in the future.' : label + ' is too far ahead.';
+                if (minDate && maxDate) return label + ' must be between ' + minDate + ' and ' + maxDate + '.';
+                return tooEarly ? label + ' must be on or after ' + minDate + '.' : label + ' must be on or before ' + maxDate + '.';
             }
         }
 
@@ -215,7 +236,7 @@
 
         // Linked fields re-check each other (confirm password, return date).
         checked.forEach(function (field) {
-            ['match', 'after'].forEach(function (key) {
+            ['match', 'after', 'startTime'].forEach(function (key) {
                 var other = field.dataset[key] ? document.getElementById(field.dataset[key]) : null;
                 if (other) other.addEventListener('input', update);
             });

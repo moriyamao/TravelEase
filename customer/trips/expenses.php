@@ -198,7 +198,7 @@ $safeReceipt = fn($url) => is_string($url) && preg_match('#^https://[^\s]+$#i', 
             <?php if (!$travelers): ?>
                 <p class="empty-state">No travelers are available to split with.</p>
             <?php else: ?>
-            <form method="post" action="/customer/trips/expense_action.php" class="expense-form">
+            <form method="post" action="/customer/trips/expense_action.php" class="expense-form" novalidate data-live-validate>
                 <?= csrf_field() ?>
                 <input type="hidden" name="trip_id" value="<?= (int) $tripId ?>">
                 <input type="hidden" name="action" value="create">
@@ -207,7 +207,7 @@ $safeReceipt = fn($url) => is_string($url) && preg_match('#^https://[^\s]+$#i', 
                 <div class="expense-form-grid">
                     <div>
                         <label for="expense-title">What was it for?</label>
-                        <input id="expense-title" name="title" required maxlength="150">
+                        <input id="expense-title" name="title" required maxlength="150" data-label="Description">
                     </div>
                     <div>
                         <label for="expense-category">Category</label>
@@ -219,7 +219,7 @@ $safeReceipt = fn($url) => is_string($url) && preg_match('#^https://[^\s]+$#i', 
                     </div>
                     <div>
                         <label for="expense-amount">Amount in <?= $e($trip['budget_currency']) ?></label>
-                        <input id="expense-amount" name="amount" required inputmode="decimal" pattern="\d{1,8}(\.\d{1,2})?" placeholder="0.00">
+                        <input id="expense-amount" name="amount" required inputmode="decimal" pattern="\d{1,8}(\.\d{1,2})?" placeholder="0.00" data-label="Amount" data-pattern-message="Amount must be a number with up to 2 decimal places, like 1500 or 1500.50 (no commas).">
                     </div>
                     <div>
                         <label for="expense-payer">Paid by</label>
@@ -240,7 +240,7 @@ $safeReceipt = fn($url) => is_string($url) && preg_match('#^https://[^\s]+$#i', 
                             <li>
                                 <label class="inline-choice"><input type="checkbox" name="travelers[]" value="<?= (int) $tid ?>" checked> <?= $e($tname) ?></label>
                                 <label class="visually-hidden" for="share-<?= (int) $tid ?>">Custom share for <?= $e($tname) ?></label>
-                                <input id="share-<?= (int) $tid ?>" class="split-share" name="shares[<?= (int) $tid ?>]" inputmode="decimal" pattern="\d{1,8}(\.\d{1,2})?" placeholder="Custom only">
+                                <input id="share-<?= (int) $tid ?>" class="split-share" name="shares[<?= (int) $tid ?>]" inputmode="decimal" pattern="\d{1,8}(\.\d{1,2})?" placeholder="Custom only" data-label="Custom share" data-pattern-message="Custom shares must be numbers with up to 2 decimal places.">
                             </li>
                         <?php endforeach; ?>
                     </ul>
@@ -248,7 +248,7 @@ $safeReceipt = fn($url) => is_string($url) && preg_match('#^https://[^\s]+$#i', 
                 </fieldset>
 
                 <label for="expense-receipt">Receipt link (optional, https only)</label>
-                <input id="expense-receipt" name="receipt_url" type="url" maxlength="2048" pattern="https://.+" placeholder="https://">
+                <input id="expense-receipt" name="receipt_url" type="url" maxlength="2048" pattern="https://.+" placeholder="https://" data-label="Receipt link" data-pattern-message="Receipt links must start with https://.">
                 <p class="expense-note">Paste a link to a receipt stored elsewhere. Files are not uploaded.</p>
 
                 <button type="submit">Add expense</button>
@@ -325,5 +325,6 @@ $safeReceipt = fn($url) => is_string($url) && preg_match('#^https://[^\s]+$#i', 
             <?php endif; ?>
         </section>
     </main>
+<script src="/assets/js/form-validation.js" defer></script>
 </body>
 </html>
