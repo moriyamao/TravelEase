@@ -30,6 +30,7 @@ $navItems = [
     ],
     'admin' => [
         'admin-home' => ['/admin/dashboard.php', 'Users'],
+        'insights' => ['/admin/insights.php', 'Insights'],
         'profile' => ['/profile.php', 'Profile'],
     ],
 ][$navRole] ?? [];

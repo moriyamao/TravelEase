@@ -7,6 +7,7 @@ require_once __DIR__ . '/includes/profile_validation.php';
 require_once __DIR__ . '/includes/account_privacy.php';
 require_once __DIR__ . '/includes/account_security.php';
 require_once __DIR__ . '/includes/profile_picture.php';
+require_once __DIR__ . '/includes/signin_history.php';
 
 // Any logged-in role can manage their own profile -- not role-specific.
 require_login();
@@ -35,6 +36,12 @@ foreach (['password_notice', 'password_error', 'email_notice', 'email_error'] as
     unset($_SESSION[$key]);
 }
 $pendingEmail = pending_email_change($pdo, (int) $userId);
+try {
+    $signins = list_login_events($pdo, (int) $userId, 20);
+} catch (PDOException $e) {
+    $signins = null;   // migration 033 not applied yet
+}
+$signinPlaces = $signins ? ip_locations($pdo, array_column($signins, 'ip_address')) : [];
 $name = $user['name'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -135,7 +142,7 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
         <div class="page-head">
             <p class="eyebrow">Your account</p>
             <h1 class="page-title">Profile settings</h1>
-            <p class="page-head-links"><a href="#email">Email</a> <a href="#password">Password</a> <a href="#notification-preferences">Notification preferences</a> <a href="/public/information.php">Terms &amp; privacy</a></p>
+            <p class="page-head-links"><a href="#email">Email</a> <a href="#password">Password</a> <a href="#signin-activity">Sign-in activity</a> <a href="#notification-preferences">Notification preferences</a> <a href="/public/information.php">Terms &amp; privacy</a></p>
         </div>
 
         <div class="form-card">
@@ -225,6 +232,33 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
             <?php else: ?>
                 <p>You sign in with Google and have no TravelEase password.</p>
                 <p class="field-hint">To add one, <a href="/auth/forgot_password.php?email=<?= rawurlencode($user['email']) ?>">get a password link by email</a>. You can then sign in either way.</p>
+            <?php endif; ?>
+        </section>
+        <section class="form-card" id="signin-activity" aria-labelledby="signin-heading">
+            <h2 id="signin-heading">Sign-in activity</h2>
+            <p class="field-hint">Your last 20 sign-in attempts in the past <?= LOGIN_EVENT_RETENTION_DAYS ?> days. If you don't recognize one, change your password.</p>
+            <?php if ($signins === null): ?>
+                <p>Sign-in activity isn't available yet.</p>
+            <?php elseif (!$signins): ?>
+                <p>No sign-ins recorded yet. Your next sign-in will appear here.</p>
+            <?php else: ?>
+                <ul class="signin-list">
+                    <?php foreach ($signins as $event): ?>
+                        <li class="signin-<?= htmlspecialchars($event['outcome'], ENT_QUOTES, 'UTF-8') ?>">
+                            <div>
+                                <strong><?= htmlspecialchars(['success' => 'Signed in', 'wrong_password' => 'Wrong password', 'unverified' => 'Blocked: email not verified'][$event['outcome']] ?? $event['outcome'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                <span class="signin-method"><?= $event['method'] === 'google' ? 'with Google' : 'with password' ?></span>
+                            </div>
+                            <div class="signin-meta">
+                                <span><?= htmlspecialchars(gmdate('M j, Y g:i A', strtotime($event['created_at'] . ' UTC')), ENT_QUOTES, 'UTF-8') ?> UTC</span>
+                                <span><?= htmlspecialchars(device_summary($event['user_agent']), ENT_QUOTES, 'UTF-8') ?></span>
+                                <span><?= htmlspecialchars(ip_place_text($event['ip_address'], $signinPlaces), ENT_QUOTES, 'UTF-8') ?></span>
+                                <span class="signin-ip"><?= htmlspecialchars($event['ip_address'] ?? 'No IP', ENT_QUOTES, 'UTF-8') ?><?= $event['ip_address'] !== null && !(int) $event['ip_verified'] ? ' (reported)' : '' ?></span>
+                            </div>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+                <p class="field-hint">"Reported" means our host passed the address along but it can't be independently confirmed. Locations are approximate (city level).</p>
             <?php endif; ?>
         </section>
         <section class="form-card" id="notification-preferences" aria-labelledby="notification-preferences-heading">

@@ -2,7 +2,8 @@
 # Runs every end-to-end suite against a running app (php -S on E2E_BASE_URL),
 # resetting the `travelease` database before each suite. Needs the mysql
 # client, PHP, Node with the playwright package, and the two fake servers
-# (fake_mail.py on 127.0.0.1:8099, fake_storage.py on 127.0.0.1:8098).
+# (fake_mail.py on 127.0.0.1:8099, fake_storage.py on 127.0.0.1:8098,
+# fake_geoip.py on 127.0.0.1:8097).
 # The database is DROPPED: never point E2E_MYSQL_ARGS at real data.
 set -u
 cd "$(dirname "$0")/../.."
@@ -16,7 +17,7 @@ reset_db() {
   : > "${E2E_MAIL_LOG:-$OUT/mail.log}"
 }
 status=0
-for suite in signup_trip account_security trip_extras forms avatar; do
+for suite in signup_trip account_security trip_extras forms avatar insights; do
   echo "== $suite"
   reset_db || { echo "database reset failed"; exit 1; }
   if ! node "tests/e2e/$suite.cjs" > "$OUT/$suite.txt" 2>&1; then status=1; fi

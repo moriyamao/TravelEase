@@ -44,6 +44,28 @@ $stmt = $pdo->prepare(
 $stmt->execute(['user_id' => current_user_id(), 'status' => 'pending']);
 $pendingInvitations = $stmt->fetchAll();
 
+// Getting started: shown until a new customer has created a trip, added an
+// activity and brought someone along (archived trips count too).
+$stmt = $pdo->prepare(
+    'SELECT
+        (SELECT MIN(t.id) FROM trips t WHERE t.user_id = :u1) AS first_trip_id,
+        (SELECT COUNT(*) FROM itinerary_items i JOIN trips t ON t.id = i.trip_id WHERE t.user_id = :u2) AS activities,
+        (SELECT COUNT(*) FROM trip_memberships m JOIN trips t ON t.id = m.trip_id WHERE t.user_id = :u3 AND m.user_id <> :u4)
+          + (SELECT COUNT(*) FROM trip_invitations v JOIN trips t ON t.id = v.trip_id WHERE t.user_id = :u5)
+          + (SELECT COUNT(*) FROM trip_memberships m2 WHERE m2.user_id = :u6 AND m2.role <> \'owner\') AS companions'
+);
+$me = current_user_id();
+$stmt->execute(['u1' => $me, 'u2' => $me, 'u3' => $me, 'u4' => $me, 'u5' => $me, 'u6' => $me]);
+$start = $stmt->fetch();
+$firstTripId = $start['first_trip_id'] !== null ? (int) $start['first_trip_id'] : null;
+$onboardingSteps = [
+    ['Create your first trip', 'Pick a destination, dates and a budget.', $firstTripId !== null, '/customer/trips/create.php'],
+    ['Add an activity', 'Plan what you will do, day by day.', (int) $start['activities'] > 0, $firstTripId ? '/customer/trips/view.php?id=' . $firstTripId . '#itinerary' : null],
+    ['Bring a travel buddy', 'Invite someone to plan with you.', (int) $start['companions'] > 0, $firstTripId ? '/customer/trips/view.php?id=' . $firstTripId . '#invite-email' : null],
+];
+$onboardingDone = count(array_filter($onboardingSteps, fn($step) => $step[2]));
+$showOnboarding = !$showArchived && $onboardingDone < count($onboardingSteps);
+
 $dashboardNotice = $_SESSION['dashboard_notice'] ?? null;
 unset($_SESSION['dashboard_notice']);
 
@@ -97,6 +119,7 @@ $navCurrent = 'trips';
     <link rel="stylesheet" href="/assets/css/notifications.css">
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/home.css">
+    <link rel="stylesheet" href="/assets/css/extras.css">
 </head>
 <body class="app-body">
     <?php require __DIR__ . '/../includes/partials/app_header.php'; ?>
@@ -131,13 +154,45 @@ $navCurrent = 'trips';
         <section class="home-welcome" aria-labelledby="welcome-heading">
             <div>
                 <p class="eyebrow">Your travel desk</p>
-                <h1 id="welcome-heading"><?= $showArchived ? 'Archived trips' : 'Welcome back, ' . $name . '.' ?></h1>
+                <h1 id="welcome-heading"><?= $showArchived ? 'Archived trips' : ($showOnboarding && $onboardingDone === 0 ? 'Welcome, ' : 'Welcome back, ') . $name . '.' ?></h1>
                 <p class="section-lead"><?= $showArchived ? 'Trips you filed away. Archiving never deletes a trip, and you can restore it from its page.' : 'Every route, date and plan, kept together in one calm place.' ?></p>
             </div>
             <div class="home-welcome-actions">
                 <a href="/customer/trips/create.php" class="btn-primary"><span aria-hidden="true">+</span> Plan a trip</a>
             </div>
         </section>
+
+        <?php if ($showOnboarding): ?>
+            <section class="home-onboarding" id="getting-started" aria-labelledby="onboarding-heading">
+                <div class="onboarding-head">
+                    <div>
+                        <p class="eyebrow">Getting started · <?= $onboardingDone ?> of <?= count($onboardingSteps) ?> done</p>
+                        <h2 id="onboarding-heading"><?= $onboardingDone === 0 ? 'Plan your first trip in three steps' : 'Nice start. Keep going.' ?></h2>
+                    </div>
+                    <button type="button" class="onboarding-hide" data-onboarding-hide hidden>Hide</button>
+                </div>
+                <ol class="onboarding-steps">
+                    <?php foreach ($onboardingSteps as $n => [$title, $text, $done, $href]): ?>
+                        <li class="<?= $done ? 'is-done' : '' ?>">
+                            <span class="onboarding-num" aria-hidden="true"><?= $done ? '✓' : $n + 1 ?></span>
+                            <div>
+                                <strong><?php if (!$done && $href !== null): ?><a href="<?= $h($href) ?>"><?= $h($title) ?></a><?php else: ?><?= $h($title) ?><?php endif; ?></strong><?= $done ? '<span class="sr-only"> (done)</span>' : '' ?>
+                                <small><?= $h($text) ?></small>
+                            </div>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+                <p class="onboarding-demo">Want to see a finished plan first? <a href="/public/demo.php">Look at the demo trip</a>.</p>
+            </section>
+            <script>
+                (function () {
+                    var box = document.getElementById('getting-started');
+                    var btn = box && box.querySelector('[data-onboarding-hide]');
+                    try { if (localStorage.getItem('te-onboarding-hidden') === '1') { box.hidden = true; return; } } catch (e) {}
+                    if (btn) { btn.hidden = false; btn.addEventListener('click', function () { box.hidden = true; try { localStorage.setItem('te-onboarding-hidden', '1'); } catch (e) {} }); }
+                })();
+            </script>
+        <?php endif; ?>
 
         <?php if ($nextTrip): ?>
             <section class="home-overview" aria-label="Next trip">

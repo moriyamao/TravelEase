@@ -130,6 +130,15 @@ function build_account_export(PDO $pdo, int $userId): array
                     ['id' => $e['id']]),
             ], account_export_rows($pdo,
                 'SELECT id, created_at, status, resolved_at FROM escalations WHERE user_id = :user ORDER BY created_at', ['user' => $userId])),
+        'sign_in_history' => (function () use ($pdo, $userId) {
+            try {
+                return account_export_rows($pdo,
+                    'SELECT created_at, method, outcome, ip_address, ip_verified, user_agent FROM login_events
+                     WHERE user_id = :user ORDER BY created_at DESC, id DESC', ['user' => $userId]);
+            } catch (PDOException $e) {
+                return [];   // migration 033 not applied yet
+            }
+        })(),
         'trips_shared_with_support' => account_export_rows($pdo,
             'SELECT t.name AS trip, s.shared_at, s.revoked_at FROM support_trip_shares s JOIN trips t ON t.id = s.trip_id
              WHERE s.shared_by = :user ORDER BY s.shared_at', ['user' => $userId]),
