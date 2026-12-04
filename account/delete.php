@@ -115,13 +115,9 @@ try {
     $fail('Could not delete your account. Nothing was changed. Please try again.');
 }
 
-// Remove the uploaded profile picture, only if it is a file in the upload folder.
-if (is_string($picture) && preg_match('#^/uploads/profile_pictures/([A-Za-z0-9_.-]+)$#', $picture, $m)) {
-    $path = __DIR__ . '/../uploads/profile_pictures/' . $m[1];
-    if (is_file($path)) {
-        @unlink($path);
-    }
-}
+// Remove the profile picture (private storage object or legacy upload file).
+require_once __DIR__ . '/../includes/profile_picture.php';
+remove_profile_picture(is_string($picture) ? $picture : null);
 
 $_SESSION = [];
 if (ini_get('session.use_cookies')) {

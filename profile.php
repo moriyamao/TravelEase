@@ -6,6 +6,7 @@ require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/profile_validation.php';
 require_once __DIR__ . '/includes/account_privacy.php';
 require_once __DIR__ . '/includes/account_security.php';
+require_once __DIR__ . '/includes/profile_picture.php';
 
 // Any logged-in role can manage their own profile -- not role-specific.
 require_login();
@@ -61,19 +62,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($hasFileUpload) {
             try {
                 $extension = validate_profile_picture_upload($_FILES['profile_picture']);
-
-                $uploadDir = __DIR__ . '/uploads/profile_pictures/';
-                $filename  = 'user_' . $userId . '_' . time() . '_' . bin2hex(random_bytes(16)) . '.' . $extension;
-                $destPath  = $uploadDir . $filename;
-
-                if (!move_uploaded_file($_FILES['profile_picture']['tmp_name'], $destPath)) {
-                    throw new UploadException('Could not save the uploaded image. Please try again.');
-                }
-
-                $newPicturePath = '/uploads/profile_pictures/' . $filename;
+                // Private storage when configured, so the picture survives redeploys.
+                $newPicturePath = save_profile_picture((int) $userId, $_FILES['profile_picture']['tmp_name'], $extension);
 
             } catch (UploadException $e) {
                 $errors[] = $e->getMessage();
+            } catch (RuntimeException $e) {
+                error_log('TravelEase: profile picture could not be stored.');
+                $errors[] = 'Could not save the uploaded image. Please try again.';
             }
         }
 
@@ -85,13 +81,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     );
                     $stmt->execute(['name' => $name, 'picture' => $newPicturePath, 'id' => $userId]);
 
-                    // Clean up the old file now that the DB points at the new one.
-                    if (!empty($user['profile_picture'])) {
-                        $oldFile = __DIR__ . $user['profile_picture'];
-                        if (is_file($oldFile)) {
-                            @unlink($oldFile);
-                        }
-                    }
+                    // Clean up the old picture now that the DB points at the new one.
+                    remove_profile_picture($user['profile_picture']);
 
                     $user['profile_picture'] = $newPicturePath;
                 } else {
@@ -105,6 +96,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $success = true;
 
             } catch (PDOException $e) {
+                if ($newPicturePath !== null) {
+                    remove_profile_picture($newPicturePath);   // not saved, so not kept
+                }
                 error_log('TravelEase: profile update failed (database code ' . (int) ($e->errorInfo[1] ?? 0) . ').');
                 $errors[] = 'Something went wrong while saving your profile. Please try again.';
             }
@@ -158,8 +152,9 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
             <?php endif; ?>
 
             <div class="profile-picture-current">
-                <?php if (!empty($user['profile_picture'])): ?>
-                    <img src="<?= htmlspecialchars($user['profile_picture'], ENT_QUOTES, 'UTF-8') ?>" alt="Your profile picture" class="profile-picture-img">
+                <?php $pictureSrc = profile_picture_src($user['profile_picture']); ?>
+                <?php if ($pictureSrc !== null): ?>
+                    <img src="<?= htmlspecialchars($pictureSrc, ENT_QUOTES, 'UTF-8') ?>" alt="Your profile picture" class="profile-picture-img">
                 <?php else: ?>
                     <div class="profile-picture-placeholder">
                         <?= htmlspecialchars(mb_substr($user['name'], 0, 1), ENT_QUOTES, 'UTF-8') ?>

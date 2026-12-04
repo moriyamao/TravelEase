@@ -55,8 +55,8 @@ $itemTime     = trim($_POST['item_time'] ?? '');
 $title        = trim($_POST['title'] ?? '');
 $location     = trim($_POST['location'] ?? '');
 $notes        = trim($_POST['notes'] ?? '');
-$estimated    = trim($_POST['estimated_cost'] ?? '');
-$actual       = trim($_POST['actual_cost'] ?? '');
+$estimated    = normalize_money_input($_POST['estimated_cost'] ?? '');
+$actual       = normalize_money_input($_POST['actual_cost'] ?? '');
 // FR-19 fields. Older forms (e.g. AI suggestion cards) do not send them,
 // so a missing field means no end time, no category and unassigned.
 // A non-string value (e.g. category[]=x) becomes "\0", which fails validation.

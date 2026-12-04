@@ -1,0 +1,103 @@
+name: Tests
+
+# Runs on every pull request and on pushes to main: a PHP syntax check of
+# every file, then the browser end-to-end suites (tests/e2e) against the app
+# served by PHP's built-in server, a disposable MySQL 8.4 database (the same
+# major version as the Aiven database) and local fake mail/storage servers.
+# No secrets are used and nothing outside the runner is contacted except
+# package downloads.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    env:
+      E2E_MYSQL_ARGS: -h127.0.0.1 -P3306 -uroot -proot
+      E2E_OUT: work/e2e
+      E2E_MAIL_LOG: ${{ github.workspace }}/work/e2e/mail.log
+      E2E_STORAGE_KEYS: ${{ github.workspace }}/work/e2e/storage_keys.txt
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, curl, mbstring, fileinfo
+          coverage: none
+
+      - name: PHP syntax check
+        run: |
+          find . -name '*.php' -not -path './node_modules/*' -print0 \
+            | xargs -0 -n1 php -l | grep -v '^No syntax errors' || true
+          find . -name '*.php' -not -path './node_modules/*' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Playwright
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+
+      - name: Start the app and fake services
+        run: |
+          mkdir -p work/e2e
+          cat > .env <<'ENV'
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_NAME=travelease
+          DB_USER=root
+          DB_PASS=root
+          APP_SECRET=ci_only_secret_ci_only_secret_ci_only_secret
+          APP_ENV=development
+          APP_URL=http://localhost:8000
+          GOOGLE_CLIENT_ID=
+          BREVO_API_KEY=ci-fake-key
+          BREVO_API_URL=http://127.0.0.1:8099/send
+          MAIL_FROM_EMAIL=noreply@example.com
+          MAIL_FROM_NAME=TravelEase
+          SUPABASE_URL=http://127.0.0.1:8098
+          SUPABASE_SECRET_KEY=sb_secret_ci_fake
+          SUPABASE_STORAGE_BUCKET=travelease-documents
+          REMINDER_JOB_SECRET=ci_reminder_secret_0123456789abcdef0123
+          ENV
+          python3 tests/e2e/fake_mail.py "$E2E_MAIL_LOG" &
+          python3 tests/e2e/fake_storage.py &
+          php -S localhost:8000 -t . > work/e2e/php.log 2>&1 &
+          for i in $(seq 1 20); do curl -fs -o /dev/null http://localhost:8000/public/index.php && break; sleep 1; done
+
+      - name: End-to-end tests
+        run: tests/e2e/run.sh
+
+      - name: PHP warnings during the run
+        if: always()
+        run: grep -iE 'warning|fatal|deprecated' work/e2e/php.log | grep -v '.env file' | sort | uniq -c | head -50 || true
+
+      - name: Upload results and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: work/e2e
+          retention-days: 7

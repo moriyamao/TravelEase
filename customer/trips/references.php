@@ -64,7 +64,7 @@ $renderFields = function () use ($e, $field, $editing): void {
     <div class="reference-form-grid">
         <div class="reference-wide">
             <label for="<?= $p ?>-title">Title</label>
-            <input id="<?= $p ?>-title" name="title" required maxlength="150" value="<?= $e($field('title')) ?>" placeholder="e.g. Flight to Cebu">
+            <input id="<?= $p ?>-title" name="title" required maxlength="150" data-label="Title" value="<?= $e($field('title')) ?>" placeholder="e.g. Flight to Cebu">
         </div>
         <div>
             <label for="<?= $p ?>-kind">Type</label>
@@ -91,15 +91,15 @@ $renderFields = function () use ($e, $field, $editing): void {
         </div>
         <div>
             <label for="<?= $p ?>-start">Start date (optional)</label>
-            <input id="<?= $p ?>-start" name="start_date" type="date" value="<?= $e($field('start_date')) ?>">
+            <input id="<?= $p ?>-start" name="start_date" type="date" data-label="Start date" value="<?= $e($field('start_date')) ?>">
         </div>
         <div>
             <label for="<?= $p ?>-end">End date (optional)</label>
-            <input id="<?= $p ?>-end" name="end_date" type="date" value="<?= $e($field('end_date')) ?>">
+            <input id="<?= $p ?>-end" name="end_date" type="date" data-after="<?= $p ?>-start" data-label="End date" value="<?= $e($field('end_date')) ?>">
         </div>
         <div class="reference-wide">
             <label for="<?= $p ?>-url">Booking link (optional, https only)</label>
-            <input id="<?= $p ?>-url" name="reference_url" type="url" maxlength="2048" pattern="https://.+" value="<?= $e($field('reference_url')) ?>" placeholder="https://">
+            <input id="<?= $p ?>-url" name="reference_url" type="url" maxlength="2048" pattern="https://.+" data-label="Booking link" data-pattern-message="Booking links must start with https://." value="<?= $e($field('reference_url')) ?>" placeholder="https://">
         </div>
         <div class="reference-wide">
             <label for="<?= $p ?>-visibility">Who can see it</label>
@@ -140,7 +140,7 @@ $renderFields = function () use ($e, $field, $editing): void {
         <?php if ($canEdit && $editing): ?>
         <section class="reference-card" aria-labelledby="edit-heading" id="edit">
             <h2 id="edit-heading">Edit booking</h2>
-            <form method="post" action="/customer/trips/reference_action.php" class="reference-form">
+            <form method="post" action="/customer/trips/reference_action.php" class="reference-form" novalidate data-live-validate>
                 <?= csrf_field() ?>
                 <input type="hidden" name="trip_id" value="<?= (int) $tripId ?>">
                 <input type="hidden" name="action" value="update">
@@ -234,7 +234,7 @@ $renderFields = function () use ($e, $field, $editing): void {
         <?php if ($canEdit && !$editing): ?>
         <section class="reference-card" aria-labelledby="add-heading">
             <h2 id="add-heading">Add a booking</h2>
-            <form method="post" action="/customer/trips/reference_action.php" class="reference-form">
+            <form method="post" action="/customer/trips/reference_action.php" class="reference-form" novalidate data-live-validate>
                 <?= csrf_field() ?>
                 <input type="hidden" name="trip_id" value="<?= (int) $tripId ?>">
                 <input type="hidden" name="action" value="create">
@@ -245,5 +245,6 @@ $renderFields = function () use ($e, $field, $editing): void {
         </section>
         <?php endif; ?>
     </main>
+<script src="/assets/js/form-validation.js" defer></script>
 </body>
 </html>

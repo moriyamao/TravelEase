@@ -579,17 +579,17 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                     <?php if ($canEditItinerary): ?>
                         <details class="add-activity disclosure" id="add-activity"<?= !empty($itineraryErrors) ? ' open' : '' ?>>
                             <summary>Add an activity</summary>
-                            <form method="post" action="/customer/trips/itinerary_add.php" novalidate>
+                            <form method="post" action="/customer/trips/itinerary_add.php" novalidate data-live-validate>
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="trip_id" value="<?= (int) $trip['id'] ?>">
 
                                 <label for="title">Title</label>
-                                <input type="text" id="title" name="title" required maxlength="150" placeholder="e.g. Visit the museum">
+                                <input type="text" id="title" name="title" required maxlength="150" placeholder="e.g. Visit the museum" data-label="Title">
 
                                 <div class="form-grid form-grid-3">
                                     <div>
                                         <label for="item_date">Date</label>
-                                        <input type="date" id="item_date" name="item_date" required
+                                        <input type="date" id="item_date" name="item_date" required data-label="Date"
                                                min="<?= $h($trip['start_date']) ?>"
                                                max="<?= $h($trip['end_date']) ?>">
                                     </div>
@@ -599,7 +599,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                     </div>
                                     <div>
                                         <label for="end_time">End time <span class="optional">(optional)</span></label>
-                                        <input type="time" id="end_time" name="end_time">
+                                        <input type="time" id="end_time" name="end_time" data-start-time="item_time" data-label="End time">
                                     </div>
                                 </div>
 
@@ -630,11 +630,11 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                 <div class="form-grid">
                                     <div>
                                         <label for="estimated_cost">Estimated cost in <?= $h($trip['budget_currency']) ?> <span class="optional">(optional)</span></label>
-                                        <input type="text" inputmode="decimal" id="estimated_cost" name="estimated_cost" placeholder="e.g. 1500.00">
+                                        <input type="text" inputmode="decimal" id="estimated_cost" name="estimated_cost" placeholder="e.g. 1500.00" data-rule="money" data-label="Estimated cost">
                                     </div>
                                     <div>
                                         <label for="actual_cost">Actual cost in <?= $h($trip['budget_currency']) ?> <span class="optional">(optional)</span></label>
-                                        <input type="text" inputmode="decimal" id="actual_cost" name="actual_cost" placeholder="e.g. 1620.00">
+                                        <input type="text" inputmode="decimal" id="actual_cost" name="actual_cost" placeholder="e.g. 1620.00" data-rule="money" data-label="Actual cost">
                                     </div>
                                 </div>
 
@@ -757,7 +757,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                 <?php if ($recommendations): ?>
                                     <div class="idea-grid">
                                         <?php foreach ($recommendations as $index => $idea): ?>
-                                            <form class="idea-card" method="post" action="/customer/trips/itinerary_add.php">
+                                            <form class="idea-card" method="post" action="/customer/trips/itinerary_add.php" novalidate data-live-validate>
                                                 <?= csrf_field() ?>
                                                 <input type="hidden" name="trip_id" value="<?= (int) $trip['id'] ?>">
                                                 <p class="eyebrow">AI suggestion <?= $index + 1 ?></p>
@@ -895,11 +895,11 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                         <?php if ($inviteError): ?><p class="notice notice-error" role="alert"><?= $h($inviteError) ?></p><?php endif; ?>
                         <details class="invite disclosure"<?= $inviteError ? ' open' : '' ?>>
                             <summary>Invite a traveler</summary>
-                            <form method="post" action="/customer/trips/invite.php">
+                            <form method="post" action="/customer/trips/invite.php" novalidate data-live-validate>
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="trip_id" value="<?= (int) $trip['id'] ?>">
                                 <label for="invite-email">Existing customer email</label>
-                                <input id="invite-email" type="email" name="email" required>
+                                <input id="invite-email" type="email" name="email" required maxlength="254" data-label="Email">
                                 <label for="invite-role">Trip role</label>
                                 <select id="invite-role" name="role">
                                     <option value="editor">Editor</option>

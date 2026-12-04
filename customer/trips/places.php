@@ -151,13 +151,13 @@ $categoryLabel = fn($c) => ITINERARY_CATEGORIES[$c ?? ''] ?? 'Uncategorized';
 
         <details class="add-item-form">
             <summary>+ Add a place manually</summary>
-            <form method="post" action="/customer/trips/place_action.php">
+            <form method="post" action="/customer/trips/place_action.php" novalidate data-live-validate>
                 <?= csrf_field() ?>
                 <input type="hidden" name="trip_id" value="<?= (int) $tripId ?>">
                 <input type="hidden" name="action" value="create">
                 <input type="hidden" name="source" value="manual">
                 <label for="new-name">Name</label>
-                <input id="new-name" name="name" required maxlength="150">
+                <input id="new-name" name="name" required maxlength="150" data-label="Place name">
                 <label for="new-address">Address (optional)</label>
                 <input id="new-address" name="address" maxlength="255">
                 <div class="form-row">
@@ -302,5 +302,6 @@ $categoryLabel = fn($c) => ITINERARY_CATEGORIES[$c ?? ''] ?? 'Uncategorized';
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
             integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script src="/assets/js/places.js"></script>
+<script src="/assets/js/form-validation.js" defer></script>
 </body>
 </html>

@@ -98,7 +98,7 @@ $emailLabels = [
             <?php if ($tripClosed): ?>
                 <p class="empty-state">Reminders can be added only while the trip is planning or confirmed.</p>
             <?php else: ?>
-            <form method="post" action="/customer/trips/reminder_action.php" class="reminder-form">
+            <form method="post" action="/customer/trips/reminder_action.php" class="reminder-form" novalidate data-live-validate>
                 <?= csrf_field() ?>
                 <input type="hidden" name="trip_id" value="<?= (int) $tripId ?>">
                 <input type="hidden" name="action" value="create">
@@ -106,11 +106,11 @@ $emailLabels = [
                 <div class="reminder-form-grid">
                     <div>
                         <label for="reminder-title">Remind me to</label>
-                        <input id="reminder-title" name="title" required maxlength="150" placeholder="e.g. Check in online">
+                        <input id="reminder-title" name="title" required maxlength="150" placeholder="e.g. Check in online" data-label="Reminder">
                     </div>
                     <div>
                         <label for="reminder-due">When (<?= $e(str_replace('_', ' ', $trip['time_zone'])) ?>)</label>
-                        <input id="reminder-due" name="due_local" type="datetime-local" required min="<?= $e($minLocal) ?>" aria-describedby="reminder-due-help">
+                        <input id="reminder-due" name="due_local" type="datetime-local" required min="<?= $e($minLocal) ?>" data-label="Remind me at" aria-describedby="reminder-due-help">
                     </div>
                 </div>
                 <p class="reminder-note" id="reminder-due-help">Enter a future time in the trip's time zone (<?= $e(str_replace('_', ' ', $trip['time_zone'])) ?>).</p>
@@ -203,5 +203,6 @@ $emailLabels = [
             <?php endif; ?>
         </section>
     </main>
+<script src="/assets/js/form-validation.js" defer></script>
 </body>
 </html>

@@ -37,11 +37,9 @@ ENV CLIENT_IP_SOURCE=none
 # database scripts out of the image)
 COPY . /var/www/html/
 
-# profile.php writes uploaded profile pictures here via move_uploaded_file();
-# make sure the directory exists and is writable by the Apache user.
-# NOTE: Render's filesystem is ephemeral -- anything written here is lost
-# on redeploy/restart unless you attach a persistent Disk mounted at this
-# path, or switch profile.php to write to external storage (e.g. S3/R2).
+# Profile pictures go to private Supabase Storage when SUPABASE_* is set
+# (includes/profile_picture.php), because Render's filesystem is wiped on
+# every deploy. This folder is only the fallback for setups without it.
 RUN mkdir -p /var/www/html/uploads/profile_pictures \
     && chown -R www-data:www-data /var/www/html/uploads
 
