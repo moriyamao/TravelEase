@@ -123,7 +123,7 @@ const lastLink = (re) => { const m = mails().reverse().find(x => re.test(x.textC
   ok(await p.locator('text=maria.new@example.com').count() > 0, 'profile shows new email');
 
   // Email taken
-  execSync(`mysql -uroot travelease -e "INSERT INTO users (name,email,password_hash,email_verified_at,role) VALUES ('Other','taken@example.com','x',UTC_TIMESTAMP(),'customer')"`);
+  sql("INSERT INTO users (name,email,password_hash,email_verified_at,role) VALUES ('Other','taken@example.com','x',UTC_TIMESTAMP(),'customer')");
   await p.goto(BASE + '/profile.php#email');
   await p.fill('#new_email', 'taken@example.com'); await p.fill('#email_current_password', 'third789x');
   await p.locator('form[action="/account/email.php"] button[type=submit]').click(); await p.waitForLoadState();
