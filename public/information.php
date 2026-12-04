@@ -5,7 +5,7 @@
  * It describes what this academic app actually does; it is not a legal
  * contract and nothing here asks the reader to accept anything.
  */
-$updated = 'November 22, 2026';
+$updated = 'December 4, 2026';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -192,8 +192,12 @@ $updated = 'November 22, 2026';
                 <dd>Place search, nearby search and travel-time estimates. It receives only the search text you type, a saved place's coordinates for a nearby search, or two saved places' coordinates when a member checks travel times, from our server. Trip notes, activity titles and member details are not sent.</dd>
                 <dt>OpenStreetMap and Leaflet</dt>
                 <dd>The Places &amp; map page loads the Leaflet map library from unpkg.com and map images from OpenStreetMap's tile servers. Your browser connects to them directly, so they receive your IP address and the map area you view. Directions links open OpenStreetMap in a new tab.</dd>
+                <dt>Open-Meteo</dt>
+                <dd>When a trip's dates fall within the next 16 days, the trip page asks Open-Meteo for a weather forecast. Your browser sends it the trip's destination text, then the matching place's coordinates. Nothing else about the trip or its members is sent, and your browser's connection exposes your IP address.</dd>
+                <dt>Frankfurter</dt>
+                <dd>The trip page's budget card loads European Central Bank exchange rates from Frankfurter to show totals in another currency. Your browser sends only the currency codes; amounts are converted on your device.</dd>
                 <dt>GitHub Actions</dt>
-                <dd>A scheduled job calls TravelEase about every five minutes to process due reminders and remove retired document files. The calls carry only a secret job key, not personal information.</dd>
+                <dd>A scheduled job calls TravelEase about every five minutes to process due reminders and remove retired document files, and an administrator can run a database migration check the same way. The calls carry only a secret job key, not personal information.</dd>
             </dl>
             <p>Each service handles information under its own terms and privacy policy.</p>
         </section>

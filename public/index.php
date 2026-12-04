@@ -37,6 +37,7 @@ if (is_logged_in()) {
             <nav class="landing-nav" aria-label="Main">
                 <a href="#features">Features</a>
                 <a href="#how-it-works">How it works</a>
+                <a href="/public/demo.php">Demo</a>
                 <a class="landing-signin" href="/auth/login.php">Sign in</a>
                 <a class="landing-btn landing-btn-small" href="/auth/register.php">Sign up free</a>
             </nav>
@@ -51,8 +52,9 @@ if (is_logged_in()) {
                 <p class="landing-lead">Dates, day-by-day plans, budgets and the friends you travel with. TravelEase replaces the scattered notes, spreadsheets and group chats.</p>
                 <div class="landing-cta-row">
                     <a class="landing-btn" href="/auth/register.php">Start planning for free</a>
-                    <a class="landing-btn landing-btn-ghost" href="/auth/login.php">I already have an account</a>
+                    <a class="landing-btn landing-btn-ghost" href="/public/demo.php">See a demo trip</a>
                 </div>
+                <p class="landing-fineprint landing-signin-line">Already have an account? <a href="/auth/login.php">Sign in</a></p>
                 <p class="landing-fineprint">Free to use. Sign up with email or Google.</p>
             </div>
 
