@@ -45,6 +45,7 @@
 
     function isCheckable(field) {
         if (!field.name && !field.id) return false;
+        if (field.hidden) return false;
         var type = (field.type || '').toLowerCase();
         return ['hidden', 'submit', 'button', 'reset', 'image'].indexOf(type) === -1;
     }

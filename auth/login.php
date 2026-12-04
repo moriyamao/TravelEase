@@ -19,6 +19,14 @@ if (($_SESSION['auth_notice'] ?? null) === 'idle_timeout') {
     unset($_SESSION['auth_notice']);
     $notice = 'You were signed out after 30 minutes of inactivity. Please sign in again.';
 }
+$success = null;
+if (($_GET['signed_out'] ?? null) === 'password') {
+    $notice = 'Your password was changed, so you were signed out. Sign in with your new password.';
+} elseif (isset($_GET['password_reset'])) {
+    $success = 'Your password was updated. Sign in with your new password.';
+} elseif (isset($_GET['email_changed'])) {
+    $success = 'Your email was changed. Sign in with your new email address.';
+}
 
 // Failed sign-ins are limited in the database (survives new sessions and
 // dropped cookies): 10 per email address and 50 per IP address in 15 minutes.
@@ -97,6 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                $_SESSION['user_email'] = $user['email'];
                $_SESSION['authenticated_at'] = time(); // FR-34: recent sign-in check for account deletion
                $_SESSION['last_activity'] = time();
+               $_SESSION['credential_fp'] = credential_fingerprint($user['password_hash']);
 
                 // Go straight to the role's dashboard (role was just read
                 // from the database above); that page re-checks access.
@@ -121,6 +130,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <main class="auth-container" id="main-content">
         <?php if (isset($_GET['account_deleted'])): ?>
             <p class="success-message" role="status">Your account was deleted.</p>
+        <?php endif; ?>
+        <?php if ($success): ?>
+            <p class="success-message" role="status"><?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?></p>
         <?php endif; ?>
         <?php if ($notice): ?>
             <p class="notice notice-warning" role="status"><?= htmlspecialchars($notice, ENT_QUOTES, 'UTF-8') ?></p>
@@ -152,6 +164,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <label for="password">Password</label>
             <input type="password" id="password" name="password" required autocomplete="current-password" data-label="Password">
+            <p class="auth-forgot"><a href="/auth/forgot_password.php">Forgot password?</a></p>
 
             <button type="submit">Sign in</button>
         </form>

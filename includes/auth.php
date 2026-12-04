@@ -32,7 +32,7 @@ function sync_current_user_session(): void
     require_once __DIR__ . '/../config/database.php';
 
     $pdo = get_db_connection();
-    $stmt = $pdo->prepare('SELECT role FROM users WHERE id = :id');
+    $stmt = $pdo->prepare('SELECT role, email, password_hash FROM users WHERE id = :id');
     $stmt->execute(['id' => current_user_id()]);
     $row = $stmt->fetch();
 
@@ -44,9 +44,31 @@ function sync_current_user_session(): void
         exit;
     }
 
+    // A password change or reset ends every other session of the account:
+    // each session remembers a fingerprint of the password it signed in
+    // with. Sessions from before this check adopt the current one.
+    $fingerprint = credential_fingerprint($row['password_hash']);
+    if (!isset($_SESSION['credential_fp'])) {
+        $_SESSION['credential_fp'] = $fingerprint;
+    } elseif (!hash_equals((string) $_SESSION['credential_fp'], $fingerprint)) {
+        session_unset();
+        session_destroy();
+        header('Location: /auth/login.php?signed_out=password');
+        exit;
+    }
+
     if ($row['role'] !== current_user_role()) {
         $_SESSION['user_role'] = $row['role'];
     }
+    if ($row['email'] !== ($_SESSION['user_email'] ?? null)) {
+        $_SESSION['user_email'] = $row['email'];   // after a confirmed email change
+    }
+}
+
+/** Fingerprint of the stored password hash (empty for Google-only accounts). */
+function credential_fingerprint(?string $passwordHash): string
+{
+    return hash('sha256', 'travelease-credential|' . ($passwordHash ?? ''));
 }
 
 /**

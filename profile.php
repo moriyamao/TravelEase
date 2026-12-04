@@ -5,6 +5,7 @@ require_once __DIR__ . '/includes/csrf.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/profile_validation.php';
 require_once __DIR__ . '/includes/account_privacy.php';
+require_once __DIR__ . '/includes/account_security.php';
 
 // Any logged-in role can manage their own profile -- not role-specific.
 require_login();
@@ -27,6 +28,12 @@ $success = false;
 $notificationNotice = $_SESSION['notification_notice'] ?? null;
 $notificationError = $_SESSION['notification_error'] ?? null;
 unset($_SESSION['notification_notice'], $_SESSION['notification_error']);
+$security = [];
+foreach (['password_notice', 'password_error', 'email_notice', 'email_error'] as $key) {
+    $security[$key] = $_SESSION[$key] ?? null;
+    unset($_SESSION[$key]);
+}
+$pendingEmail = pending_email_change($pdo, (int) $userId);
 $name = $user['name'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -134,7 +141,7 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
         <div class="page-head">
             <p class="eyebrow">Your account</p>
             <h1 class="page-title">Profile settings</h1>
-            <p class="page-head-links"><a href="#notification-preferences">Notification preferences</a> <a href="/public/information.php">Terms &amp; privacy</a></p>
+            <p class="page-head-links"><a href="#email">Email</a> <a href="#password">Password</a> <a href="#notification-preferences">Notification preferences</a> <a href="/public/information.php">Terms &amp; privacy</a></p>
         </div>
 
         <div class="form-card">
@@ -177,6 +184,54 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
                 <button type="submit">Save Changes</button>
             </form>
         </div>
+        <section class="form-card" id="email" aria-labelledby="email-heading">
+            <h2 id="email-heading">Email address</h2>
+            <?php if ($security['email_notice']): ?><p class="success-message" role="status"><?= htmlspecialchars($security['email_notice'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+            <?php if ($security['email_error']): ?><p class="form-errors" role="alert"><?= htmlspecialchars($security['email_error'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+            <p>You sign in with <strong><?= htmlspecialchars($user['email'], ENT_QUOTES, 'UTF-8') ?></strong>.</p>
+            <?php if ($pendingEmail !== null && !$security['email_notice']): ?>
+                <p class="field-hint">Waiting for you to confirm <strong><?= htmlspecialchars($pendingEmail, ENT_QUOTES, 'UTF-8') ?></strong> from the link we emailed there.</p>
+            <?php endif; ?>
+            <form method="post" action="/account/email.php" novalidate data-live-validate data-sequential>
+                <?= csrf_field() ?>
+                <label for="new_email">New email</label>
+                <input type="email" id="new_email" name="new_email" required maxlength="254" autocomplete="email" data-label="New email"
+                       data-hint="We'll send a confirmation link to this address. Your email changes only after you open it.">
+                <?php if ((int) $user['has_password'] === 1): ?>
+                    <label for="email_current_password">Current password</label>
+                    <input type="password" id="email_current_password" name="current_password" required autocomplete="current-password" data-label="Current password">
+                <?php else: ?>
+                    <p class="field-hint">You sign in with Google, so we'll ask for a recent sign-in (within 10 minutes) instead of a password.</p>
+                <?php endif; ?>
+                <button type="submit">Send confirmation link</button>
+            </form>
+        </section>
+        <section class="form-card" id="password" aria-labelledby="password-heading">
+            <h2 id="password-heading">Password</h2>
+            <?php if ($security['password_notice']): ?><p class="success-message" role="status"><?= htmlspecialchars($security['password_notice'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+            <?php if ($security['password_error']): ?><p class="form-errors" role="alert"><?= htmlspecialchars($security['password_error'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+            <?php if ((int) $user['has_password'] === 1): ?>
+                <form method="post" action="/account/password.php" novalidate data-live-validate data-sequential>
+                    <?= csrf_field() ?>
+                    <input type="text" name="username" value="<?= htmlspecialchars($user['email'], ENT_QUOTES, 'UTF-8') ?>" autocomplete="username" hidden>
+                    <label for="current_password">Current password</label>
+                    <input type="password" id="current_password" name="current_password" required autocomplete="current-password" data-label="Current password">
+                    <label for="new_password">New password</label>
+                    <input type="password" id="new_password" name="new_password" required minlength="<?= PASSWORD_MIN_LENGTH ?>"
+                           data-rule="password" data-label="New password" autocomplete="new-password"
+                           data-hint="<?= PASSWORD_MIN_LENGTH ?>–<?= PASSWORD_MAX_BYTES ?> characters, with at least one letter and one number.">
+                    <label for="confirm_password">Confirm new password</label>
+                    <input type="password" id="confirm_password" name="confirm_password" required
+                           data-match="new_password" data-label="Confirm new password" autocomplete="new-password">
+                    <p class="field-hint">Changing your password signs you out on other devices.</p>
+                    <button type="submit">Change password</button>
+                </form>
+                <p class="field-hint">Forgot your current password? <a href="/auth/forgot_password.php?email=<?= rawurlencode($user['email']) ?>">Reset it by email</a>.</p>
+            <?php else: ?>
+                <p>You sign in with Google and have no TravelEase password.</p>
+                <p class="field-hint">To add one, <a href="/auth/forgot_password.php?email=<?= rawurlencode($user['email']) ?>">get a password link by email</a>. You can then sign in either way.</p>
+            <?php endif; ?>
+        </section>
         <section class="form-card" id="notification-preferences" aria-labelledby="notification-preferences-heading">
             <h2 id="notification-preferences-heading">Notification preferences</h2>
             <?php if ($notificationNotice): ?><p class="success-message" role="status"><?= htmlspecialchars($notificationNotice, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
@@ -205,6 +260,7 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
         <script src="https://accounts.google.com/gsi/client" async defer></script>
         <script>
             window.onload = function () {
+                if (!window.google || !google.accounts || !google.accounts.id) return;
                 google.accounts.id.initialize({
                     client_id: <?= json_encode(getenv('GOOGLE_CLIENT_ID') ?: '', JSON_UNESCAPED_SLASHES) ?>,
                     callback: function (response) {
@@ -276,5 +332,6 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
         </section>
         <?php endif; ?>
     </main>
+    <script src="/assets/js/form-validation.js" defer></script>
 </body>
 </html>
