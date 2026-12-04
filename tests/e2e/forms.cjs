@@ -1,0 +1,84 @@
+const { chromium } = require('playwright');
+const { BASE, SHOTS, MAIL, STORAGE_KEYS, OUT, sql, passwordHash } = require('./lib.cjs');
+const { execSync } = require('child_process');
+const results = []; const ok = (c, m) => results.push((c ? 'PASS ' : 'FAIL ') + m);
+const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+(async () => {
+  const hash = passwordHash();
+  sql(`INSERT INTO users (name,email,password_hash,email_verified_at,role) VALUES ('Fe','fe@example.com','${hash}',UTC_TIMESTAMP(),'customer')`);
+  const U = sql(`SELECT id FROM users WHERE email='fe@example.com'`);
+  sql(`INSERT INTO trips (user_id,name,destination,start_date,end_date,status,budget_currency,time_zone) VALUES (${U},'Cebu','Cebu','${day(10)}','${day(14)}','planning','PHP','Asia/Manila')`);
+  const T = sql(`SELECT id FROM trips WHERE name='Cebu'`);
+  sql(`INSERT INTO trip_memberships (trip_id,user_id,role) VALUES (${T},${U},'owner')`);
+  const b = await chromium.launch();
+  // Google's sign-in script is never loaded in tests.
+  const _newContext = b.newContext.bind(b);
+  b.newContext = async (o) => { const ctx = await _newContext(o); await ctx.route(/accounts\.google\.com/, r => r.abort()); return ctx; }; const c = await b.newContext(); await c.route(/google|unpkg|tile/, r => r.abort());
+  const p = await c.newPage(); const errors = []; p.on('pageerror', e => errors.push(e.message));
+  await p.goto(BASE + '/auth/login.php'); await p.fill('#email', 'fe@example.com'); await p.fill('#password', 'pass1234');
+  await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
+
+  // Add activity
+  await p.goto(`${BASE}/customer/trips/view.php?id=${T}`);
+  const form = p.locator('form[action="/customer/trips/itinerary_add.php"]').first();
+  await p.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true));
+  const save = form.locator('button[type=submit]');
+  ok(await save.isDisabled(), 'add activity disabled when empty');
+  await p.fill('#title', 'Island hopping'); await p.fill('#item_date', day(30));
+  ok((await p.locator('#item_date-feedback').innerText()).includes(`between ${day(10)} and ${day(14)}`), 'date outside trip flagged live');
+  await p.fill('#item_date', day(11));
+  await p.fill('#end_time', '10:00');
+  ok((await p.locator('#end_time-feedback').innerText()).includes('start time before'), 'end time without start flagged');
+  await p.fill('#item_time', '11:00');
+  ok((await p.locator('#end_time-feedback').innerText()).includes('later than the start'), 'end before start flagged');
+  await p.fill('#end_time', '13:00');
+  await p.fill('#estimated_cost', '1,500.5x');
+  ok((await p.locator('#estimated_cost-feedback').innerText()).includes('number'), 'bad cost flagged');
+  await p.fill('#estimated_cost', '1,500');
+  ok(await save.isEnabled(), 'add activity enabled when valid');
+  await save.click(); await p.waitForLoadState();
+  ok(sql(`SELECT estimated_cost FROM itinerary_items WHERE trip_id=${T}`) === '1500.00', 'cost "1,500" saved as 1500.00');
+  const itemId = sql(`SELECT id FROM itinerary_items WHERE trip_id=${T}`);
+
+  // Edit activity
+  await p.goto(`${BASE}/customer/trips/itinerary_edit.php?id=${itemId}`);
+  const esave = p.locator('form[action^="/customer/trips/itinerary_edit.php"] button[type=submit]');
+  ok(await esave.isEnabled(), 'edit enabled for valid activity');
+  await p.fill('#end_time', '09:00');
+  ok(await esave.isDisabled() && (await p.locator('#end_time-feedback').innerText()).includes('later'), 'edit flags end before start');
+
+  // Invite
+  await p.goto(`${BASE}/customer/trips/view.php?id=${T}`);
+  await p.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true));
+  await p.fill('#invite-email', 'not-an-email');
+  ok((await p.locator('#invite-email-feedback').innerText()).includes('valid email'), 'invite email flagged');
+
+  // Expenses
+  await p.goto(`${BASE}/customer/trips/expenses.php?id=${T}`);
+  await p.fill('#expense-title', 'Boat'); await p.fill('#expense-amount', '1,200');
+  ok((await p.locator('#expense-amount-feedback').innerText()).includes('no commas'), 'expense amount comma flagged');
+  await p.fill('#expense-receipt', 'http://x.com');
+  ok((await p.locator('#expense-receipt-feedback').innerText()).includes('https://'), 'receipt http flagged');
+
+  // Bookings
+  await p.goto(`${BASE}/customer/trips/references.php?id=${T}`);
+  await p.fill('#new-title', 'Ferry'); await p.fill('#new-start', day(12)); await p.fill('#new-end', day(11));
+  ok((await p.locator('#new-end-feedback').innerText()).includes('cannot be before'), 'booking end before start flagged');
+
+  // Reminders
+  await p.goto(`${BASE}/customer/trips/reminders.php?id=${T}`);
+  await p.fill('#reminder-title', 'Check in'); await p.fill('#reminder-due', '2020-01-01T10:00');
+  ok((await p.locator('#reminder-due-feedback').innerText()).includes('future'), 'past reminder flagged');
+
+  // Places
+  await p.goto(`${BASE}/customer/trips/places.php?id=${T}`);
+  await p.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true));
+  const psave = p.locator('form[action="/customer/trips/place_action.php"][data-live-validate] button[type=submit]');
+  ok(await psave.isDisabled(), 'manual place disabled until name');
+  await p.fill('#new-name', 'Kawasan Falls');
+  ok(await psave.isEnabled(), 'manual place enabled with name');
+
+  ok(errors.length === 0, 'no page JS errors: ' + errors.join(' | '));
+  console.log(results.join('\n')); await b.close();
+})().catch(e => { console.log(results.join('\n')); console.error(e); process.exit(1); });
+process.on('exit', () => { if (results.some(r => r.startsWith('FAIL'))) process.exitCode = 1; });

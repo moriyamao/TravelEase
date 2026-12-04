@@ -1,3 +1,5 @@
+> **Automated tests:** the browser suites in `tests/e2e/` run in GitHub Actions on every pull request (see `tests/e2e/README.md`). The Windows/XAMPP baseline below is separate.
+
 # Local regression baseline
 
 Run from the repository root with Python 3, PHP with PDO MySQL/cURL, and the existing XAMPP MariaDB binaries:
