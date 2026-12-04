@@ -83,7 +83,7 @@ Use PHP 8.2 or later and a compatible MySQL/MariaDB database. Enable `pdo_mysql`
 
    Replace `travelease` if using a different database name. The base schema includes Google subject, email verification, trips, trip memberships and invitations, profile picture, itinerary, and budget fields; it does **not** include the support tables (migrations 007-009 and the support trip sharing table in 024). For an existing installation, inspect its schema and apply only missing migrations in numerical order. Do not blindly rerun `ALTER TABLE` or message-backfill migrations.
 
-   **Deployed database:** Render's free plan has no shell, so the deployed app has a migration job. In GitHub, open **Actions > Database migrations > Run workflow**. `check` lists the migrations the live database is missing and changes nothing; `apply` also applies the ones `jobs/migrate.php` is allowed to apply (currently 030 and 031), each only when it is missing. It uses the `REMINDER_JOB_SECRET` secret, and running it twice is safe. Other missing migrations are reported but must be applied by hand.
+   **Deployed database:** Render's free plan has no shell, so the deployed app has a migration job. In GitHub, open **Actions > Database migrations > Run workflow**. `check` lists the migrations the live database is missing and changes nothing; `apply` also applies the ones `jobs/migrate.php` is allowed to apply (currently 030, 031 and 032), each only when it is missing. It uses the `REMINDER_JOB_SECRET` secret, and running it twice is safe. Other missing migrations are reported but must be applied by hand.
 
 4. Ensure `uploads/profile_pictures/` exists and is writable by PHP for profile uploads.
 5. Start the development server **from the repository root**:
