@@ -1,117 +1,142 @@
-> **Historical notes (Milestones 1-2 only).** The status, "next milestone" and "do not do yet" sections below are outdated: the source now includes trips, itineraries, budgets, email verification, account linking, support escalations, admin tools, and trip collaboration. Treat the source as authoritative. The local-environment notes are still useful.
-
 # TravelEase — Handoff Notes
 
-Read this first if you're picking this project up in a new conversation.
+Read this first when picking the project up (a new teammate, a new
+conversation, or a reviewer). The README lists every feature in detail; this
+file explains how the project is put together, how it is deployed, and the
+decisions that should not be undone by accident. The source is always the
+final authority. Last refreshed December 4, 2026.
 
-## Who's building this
+## Who and what
 
-**Mori (Morish Alfonso Macayan)** — BSCS student, Mapua University. Direct
-communicator, no fluff, wants clean intentional code, hates vibecoding.
-"Just give me the code" = raw code blocks, no explanation. "Go wild" =
-be creative.
+- **Team project:** Mapúa University BSCS, led by Mori (Morish Alfonso
+  Macayan). Direct, no fluff, wants clean intentional code; "just give me
+  the code" means code blocks without explanation.
+- **What it is:** a web-based trip planner. Customers plan trips (itinerary,
+  budget, shared expenses, places and maps, bookings, reminders, packing
+  list) and collaborate with other travelers; staff handle support
+  escalations; admins manage accounts. It does **not** take payments or book
+  flights or hotels.
+- **Not** a clone of "Mayi – Travel Buddy": study concepts, never copy its UX
+  or branding.
 
-## Stack (fixed — do not change without explicit instruction)
+## Stack (fixed: do not change without explicit instruction)
 
-PHP + MySQL + XAMPP, plain HTML/CSS/JS frontend. This was set as a hard
-constraint in the original project spec. Mori also has a separate general
-"production-aware development" reference doc (Supabase/Prisma/Next.js-
-flavored) — that doc describes his general engineering philosophy
-(security, testing, proportional complexity), **not** a mandate to swap
-TravelEase's stack. If asked to apply "the system prompt" to TravelEase,
-apply the *principles* (validation, error handling, no hardcoded secrets,
-etc.), not the specific tools it names, unless Mori explicitly asks for
-a stack change.
+PHP 8.2+ with PDO and MySQL, plain HTML/CSS/JS, no framework, no build step,
+no Composer. "Apply the system prompt" to this project means apply its
+*principles* (validation, error handling, no hardcoded secrets, tests), not
+its tools.
 
-## What TravelEase is
+## Layout
 
-Web-based trip planning/booking app. Roles: customer, staff, admin.
-Explicitly NOT a clone of "Mayi – Travel Buddy" (a reference app) — study
-its concepts, don't copy its UX/branding/workflows. See original master
-instructions (was pasted into an early conversation) for full detail:
-incremental milestones only, security built in from the start, IDOR
-prevention mandatory, no fake implementations, ask before big
-architectural/DB changes.
+| Path | What lives there |
+| --- | --- |
+| `public/` | Landing page for guests (`index.php`), public demo trip (`demo.php`), information page (terms/privacy/AI/services), view-only share links |
+| `auth/` | Sign-up, sign-in, Google sign-in and linking, email verification, forgot/reset password, email change confirmation |
+| `account/` | Signed-in account actions: change password/email, data export, account deletion, own avatar |
+| `customer/` | Dashboard, notifications, support messages; `customer/trips/` has every trip page and action endpoint |
+| `staff/`, `admin/` | Support queue; user and role management |
+| `includes/` | All shared logic: auth/session guards, CSRF, validation, trip permissions, storage, mail, AI, rate limits; `partials/` holds shared markup |
+| `config/` | `.env` loading and the PDO connection (UTC, sql_mode fix for Aiven) |
+| `jobs/` | Secret-protected endpoints run from GitHub Actions: reminders, document cleanup, database migrations |
+| `database/` | `schema.sql` (fresh installs) and numbered migrations 002–032 |
+| `assets/` | CSS (`tokens.css` design tokens, `app.css` shared layer, per-area files) and JS (`form-validation.js` live validation, `trip-extras.js` weather/currency) |
+| `tests/` | `e2e/` browser suites that run in CI; older Windows/XAMPP baseline scripts |
 
-## Status: Milestones 1 & 2 complete and verified working live
+## Production
 
-**Milestone 1 — Foundation + email/password auth**
-- `users` table: id, name, email (unique), password_hash (nullable),
-  role (enum customer/staff/admin), created_at/updated_at (UTC)
-- Register/login/logout, bcrypt hashing, CSRF tokens, secure sessions
-  (HttpOnly/SameSite, regenerated on login), per-session login rate
-  limiting, server-side-only role assignment
-- Role-based dashboard stubs (customer/staff/admin) — deliberately bare,
-  just prove `require_role()` works. Real dashboard UI comes with
-  Milestone 3.
+| Piece | Where | Notes |
+| --- | --- | --- |
+| App | Render web service **TravelEase** (Docker, free plan), `https://travelease-zp7o.onrender.com` | Auto-deploys every push to `main`. Free plan sleeps when idle: the first request can take 30–50 s, so open the site before a demo. No shell. The service **TravelEase-1** is an old suspended copy. |
+| Database | Aiven MySQL 8.4 (`travelease`) | TLS required in production (`DB_SSL_CA_FILE`). |
+| Files | Supabase Storage, private bucket `travelease-documents` | Trip documents and profile pictures. Render's disk is wiped on every deploy, so nothing may be stored there. |
+| Email | Brevo HTTPS API | Verification, password reset, email change, reminders. Render blocks SMTP. |
+| Scheduled work | GitHub Actions | `reminders.yml` (every ~5 min), `migrate.yml` (manual), `tests.yml` (every PR and push to `main`). Jobs authenticate with the `REMINDER_JOB_SECRET` repository secret, which must match Render's. |
+| Browser-side services | Google Identity, Groq (via server), Geoapify (via server), OpenStreetMap/Leaflet, Open-Meteo, Frankfurter, ExchangeRate-API, EmailJS | Each is listed on `public/information.php`. |
 
-**Milestone 2 — Google Sign-In**
-- `google_subject` column (nullable, unique) added via migration
-- `includes/google_auth.php`: hand-rolled server-side ID token
-  verification — fetches Google's JWKS, verifies RS256 signature via
-  OpenSSL (manual DER encoding, no GMP dependency), checks iss/aud/exp
-- `auth/google_login.php`: verifies token, finds-or-creates user, sets
-  same session shape as password login
-- Deliberate: no auto-linking if a Google email matches an existing
-  password account — shows an error telling them to use their password
-  instead. A manual "link accounts" flow is NOT built yet.
-- **Verified working end-to-end live** — Mori successfully signed in
-  with Google and landed on the customer dashboard, confirmed in DB.
+Settings live in Render's Environment tab and in `.env` locally (copy
+`.env.example`; `.env` is never committed or exported).
 
-## Local environment — hard-won details, don't relitigate these
+## Changing the database
 
-- Project lives at `C:\xampp\htdocs\TravelEase`
-- Runs via `php -S localhost:8000` from that folder (NOT via Apache/
-  `http://localhost/TravelEase/...` — that path breaks because the app
-  uses root-relative links like `/auth/login.php`, which resolve wrong
-  under a subfolder). A `.local` vhost was tried and abandoned — Google
-  OAuth rejects non-public-TLD origins.
-- Mori has TWO PHP installs: XAMPP's bundled PHP 8.2 (`C:\xampp\php`)
-  and a standalone WinGet PHP 8.4. `php -S` uses the **WinGet 8.4** one.
-  Its php.ini is at:
-  `C:\Users\moris\AppData\Local\Microsoft\WinGet\Packages\PHP.PHP.8.4_Microsoft.Winget.Source_8wekyb3d8bbwe\php.ini`
-  That ini needed `curl` and `openssl` extensions uncommented, plus
-  `curl.cainfo` / `openssl.cafile` pointed at `C:\php\cacert.pem`
-  (downloaded from https://curl.se/ca/cacert.pem) for Google's HTTPS
-  cert to verify. If Google API calls start failing again with cURL/
-  SSL errors, check this first.
-- MySQL via XAMPP needed the Control Panel run **as Administrator** —
-  it was silently failing to start otherwise (permissions issue writing
-  PID file), even though its own log showed no error.
-- `.env` is gitignored, so it's NOT in any zip export — always needs to
-  be recreated from `.env.example` after extracting a fresh copy.
-- Google Cloud Console OAuth Client: Authorized JavaScript origins /
-  redirect URIs currently only has `http://localhost:8000`. Add any
-  new origin there before testing from a different URL. OAuth consent
-  screen is in "Testing" status — only added test users can sign in.
+1. Add `database/migration_NNN_description.sql`, and the same change to
+   `schema.sql` for fresh installs.
+2. Render has no shell and the Docker image leaves out `database/`, so the
+   live database is changed through `jobs/migrate.php`. Add the migration's
+   check to `MIGRATE_CHECKS`, and its SQL (identical to the file) to
+   `MIGRATE_APPLY` if the job may apply it.
+3. Merge the migration **before** the code that needs it. Once Render shows
+   the deploy as live, run **Actions → Database migrations → Run workflow**
+   with `check` to see what is missing, then `apply`.
+4. The job applies only allowlisted migrations, only when missing, and is
+   safe to run twice. Migration 014 changes data only and is not checked.
 
-## Database decisions already made (don't re-litigate)
+As of December 4, 2026 the live database has every migration through 032.
 
-- `id`: INT UNSIGNED AUTO_INCREMENT
-- `email`: UNIQUE, normalized to lowercase at every read/write
-- `password_hash`: nullable (Google-only accounts have none)
-- `google_subject`: nullable, unique
-- `role`: ENUM('customer','staff','admin') — deliberate, not a
-  separate roles table, given fixed small role set
-- Timestamps: UTC everywhere (`SET time_zone = '+00:00'` on the PDO
-  connection, `date_default_timezone_set('UTC')` in PHP)
-- `utf8mb4` / `utf8mb4_unicode_ci` throughout
+## Tests
 
-## Next planned milestone
+- **CI:** `.github/workflows/tests.yml` runs a PHP syntax check and five
+  Playwright suites (153 checks) on every pull request, against MySQL 8.4
+  with fake mail and storage servers. A red ✗ on a PR means don't merge.
+- **Locally:** see `tests/e2e/README.md`. `run.sh` drops and recreates the
+  `travelease` database, so use a disposable one.
+- Weather and currency are tested with mocked responses; Google sign-in is not
+  tested automatically.
 
-**Trips table + basic trip CRUD** scoped to the authenticated customer,
-with ownership checks (IDOR prevention) from the start. This is also
-where the first real (non-stub) dashboard UI happens, since there'll
-finally be real data to design around — don't build dashboard polish
-before this exists.
+## Decisions already made (don't re-litigate)
 
-## Do NOT do yet (explicitly out of scope until asked)
+- **Security first:** prepared statements only; CSRF on every POST; session
+  regenerated at sign-in; 30-minute idle sign-out; IDOR prevention through
+  `includes/trip_membership.php` on every trip page and action (non-members
+  get 404, members without the permission get 403). Hiding a button is never
+  the access check.
+- **Trip roles:** Owner (everything), Editor (itinerary, places, expenses,
+  packing), Commenter (vote and comment), Viewer (read only). Ownership comes
+  from `trips.user_id`. Any member can copy a trip into a new trip they own.
+- **Accounts:** emails lowercase everywhere; roles are never taken from the
+  client; Google accounts are never auto-linked to a password account by email
+  (linking needs the password). A password change or reset signs out every
+  other session (credential fingerprint checked on each request).
+- **No enumeration:** sign-up, resend verification and forgot password show
+  the same message whether or not an account exists.
+- **Links in emails** (verification, reset, email change) are single-use,
+  stored only as hashes, and survive mail scanners: reset and email-change
+  links act only on a form POST; a verification link already used by a scanner
+  says "already verified".
+- **Validation:** the server always re-checks. Forms opt into live checks with
+  `data-live-validate` (`data-sequential` unlocks fields in order); keep the
+  client rules identical to the PHP validators. Limits: full name 2–60
+  letters; password 8–72 characters with a letter and a number; trip name and
+  destination 2–150; trips up to 365 days between 2000 and 2100.
+- **Timestamps** are UTC in storage; each trip has an IANA time zone used for
+  display, reminders and calendar export.
+- **Database types:** `INT UNSIGNED` ids; `utf8mb4_unicode_ci`; role is an
+  ENUM (fixed small set).
 
-- Account linking flow (Google ↔ existing password account)
-- Password reset, email verification
-- Destinations, itineraries, budgets, booking requests, payments
-- Admin user management, reporting
-- SEO/production-readiness checklist items (404 page, sitemap, cookie
-  banner, etc. — these came up via Mori sharing two Instagram reels;
-  they're valid but premature, already covered by the original spec's
-  own §41/§55 for later)
+## Local environment (hard-won details)
+
+- Windows/XAMPP path: `C:\xampp\htdocs\TravelEase`. Run with
+  `php -S localhost:8000` from the project root, not Apache under a subfolder
+  (root-relative links like `/auth/login.php` break there).
+- Two PHP installs on Mori's machine: XAMPP's PHP 8.2 and WinGet PHP 8.4;
+  `php -S` uses the WinGet one. Its `php.ini` needs `curl`, `openssl`,
+  `fileinfo` and `pdo_mysql` enabled, with `curl.cainfo`/`openssl.cafile`
+  pointing at a downloaded `cacert.pem`, or Google and Brevo calls fail with
+  SSL errors.
+- Start the XAMPP Control Panel **as Administrator**, or MySQL silently fails
+  to start.
+- Google OAuth must list every origin that shows the sign-in button
+  (`http://localhost:8000` and the Render URL) under Authorized JavaScript
+  origins in Google Cloud Console; add new origins there first. If the consent
+  screen is still in Testing mode, only listed test users can sign in with
+  Google.
+
+## Known limitations
+
+- Free Render plan: cold starts, and one instance.
+- Profile pictures uploaded before December 4, 2026 were on Render's disk and
+  are gone; those users see their initial until they upload again.
+- Per-IP rate limits are off on Render (`CLIENT_IP_SOURCE=none`) because the
+  visitor's IP cannot be verified there; per-account and per-email limits
+  still apply.
+- Weather needs a destination Open-Meteo can find; currency conversion is for
+  planning only (reference rates, not bank rates).
