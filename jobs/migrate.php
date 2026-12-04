@@ -1,0 +1,184 @@
+<?php
+/**
+ * Database migration check and runner for the deployed app.
+ *
+ * Render's free plan has no shell, and the database/ folder is not in the
+ * Docker image, so this job carries the SQL for the migrations it may apply.
+ * It is protected by the same secret as the reminder job and is started from
+ * GitHub (Actions > Database migrations > Run workflow).
+ *
+ *   X-Migrate-Apply: 0 (default)  report only; nothing is changed
+ *   X-Migrate-Apply: 1            also apply the migrations listed in
+ *                                 MIGRATE_APPLY that are missing
+ *
+ * Every migration from 002 is checked against information_schema and
+ * reported. Only the migrations in MIGRATE_APPLY are ever applied, each only
+ * when its check shows it missing and its prerequisite is present, so running
+ * the job twice is safe. Keep the SQL below identical to the files in
+ * database/.
+ */
+require_once __DIR__ . '/../config/env.php';
+header('Content-Type: application/json');
+header('Cache-Control: no-store');
+$apply = false;
+if (PHP_SAPI === 'cli') {
+    $apply = in_array('--apply', $argv, true);
+} else {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        header('Allow: POST'); http_response_code(405); exit('{"error":"POST required"}');
+    }
+    $secret = getenv('REMINDER_JOB_SECRET') ?: '';
+    if (strlen($secret) < 32) { http_response_code(503); exit('{"error":"Job is not configured"}'); }
+    $provided = $_SERVER['HTTP_X_REMINDER_KEY'] ?? '';
+    if (!is_string($provided) || !hash_equals($secret, $provided)) { http_response_code(403); exit('{"error":"Forbidden"}'); }
+    $apply = ($_SERVER['HTTP_X_MIGRATE_APPLY'] ?? '0') === '1';
+}
+require_once __DIR__ . '/../config/database.php';
+ignore_user_abort(true);
+set_time_limit(120);
+
+/** What each migration leaves behind: [table] or [table, column]. 014 changes data only. */
+const MIGRATE_CHECKS = [
+    '002' => [['users', 'google_subject']],
+    '003' => [['trips']],
+    '004' => [['users', 'profile_picture']],
+    '005' => [['itinerary_items']],
+    '006' => [['trips', 'budget_amount'], ['itinerary_items', 'estimated_cost']],
+    '007' => [['escalations']],
+    '008' => [['escalations', 'staff_reply']],
+    '009' => [['escalation_messages']],
+    '010' => [['users', 'email_verified_at'], ['email_verification_tokens']],
+    '011' => [['email_verification_resend_limits']],
+    '012' => [['trip_memberships']],
+    '013' => [['trip_invitations']],
+    '015' => [['trip_invite_attempts'], ['trip_invitations', 'issue_no']],
+    '016' => [['itinerary_item_votes'], ['itinerary_item_comments']],
+    '017' => [['trip_activity_log']],
+    '018' => [['itinerary_items', 'sort_order'], ['itinerary_items', 'completed_at']],
+    '019' => [['trip_places'], ['itinerary_items', 'place_id']],
+    '020' => [['trip_expenses'], ['trip_expense_shares']],
+    '021' => [['trip_references']],
+    '022' => [['users', 'notify_in_app'], ['notifications']],
+    '023' => [['trips', 'time_zone'], ['trip_reminders']],
+    '024' => [['support_trip_shares']],
+    '025' => [['itinerary_item_comments', 'author_name']],
+    '026' => [['trip_share_links']],
+    '027' => [['trip_documents']],
+    '028' => [['trips', 'archived_at']],
+    '029' => [['rate_limits']],
+    '030' => [['itinerary_items', 'version']],
+    '031' => [['password_reset_tokens'], ['email_change_requests']],
+];
+
+/** Migrations this job may apply: prerequisite migration and statements. */
+const MIGRATE_APPLY = [
+    '030' => [
+        'requires' => '018',
+        'sql' => [
+            'ALTER TABLE itinerary_items
+                ADD COLUMN version INT UNSIGNED NOT NULL DEFAULT 1 AFTER sort_order,
+                ADD CONSTRAINT chk_itinerary_items_version CHECK (version > 0)',
+        ],
+    ],
+    '031' => [
+        'requires' => '010',
+        'sql' => [
+            'CREATE TABLE IF NOT EXISTS password_reset_tokens (
+                id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                user_id INT UNSIGNED NOT NULL,
+                token_hash CHAR(64) NOT NULL,
+                expires_at TIMESTAMP NOT NULL,
+                used_at TIMESTAMP NULL,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE KEY uq_password_reset_token_hash (token_hash),
+                INDEX idx_password_reset_user (user_id),
+                CONSTRAINT fk_password_reset_user
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
+            'CREATE TABLE IF NOT EXISTS email_change_requests (
+                id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                user_id INT UNSIGNED NOT NULL,
+                new_email VARCHAR(255) NOT NULL,
+                token_hash CHAR(64) NOT NULL,
+                expires_at TIMESTAMP NOT NULL,
+                used_at TIMESTAMP NULL,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE KEY uq_email_change_token_hash (token_hash),
+                INDEX idx_email_change_user (user_id),
+                CONSTRAINT fk_email_change_user
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
+        ],
+    ],
+];
+
+function migrate_present(PDO $pdo, string $migration): bool
+{
+    foreach (MIGRATE_CHECKS[$migration] as $check) {
+        if (count($check) === 1) {
+            $stmt = $pdo->prepare('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :t');
+            $stmt->execute(['t' => $check[0]]);
+        } else {
+            $stmt = $pdo->prepare('SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :t AND COLUMN_NAME = :c');
+            $stmt->execute(['t' => $check[0], 'c' => $check[1]]);
+        }
+        if ($stmt->fetchColumn() === false) {
+            return false;
+        }
+    }
+    return true;
+}
+
+$result = ['mode' => $apply ? 'apply' : 'check', 'present' => [], 'missing' => [], 'applied' => [], 'skipped' => [], 'errors' => []];
+$pdo = null;
+$locked = false;
+try {
+    $pdo = get_db_connection();
+    $locked = (int) $pdo->query("SELECT GET_LOCK('travelease_migrate', 10)")->fetchColumn() === 1;
+    if (!$locked) {
+        http_response_code(409);
+        exit('{"error":"Another migration run is in progress"}');
+    }
+    foreach (array_keys(MIGRATE_CHECKS) as $migration) {
+        $present = migrate_present($pdo, $migration);
+        if ($present) {
+            $result['present'][] = $migration;
+            continue;
+        }
+        if (!$apply || !isset(MIGRATE_APPLY[$migration])) {
+            $result['missing'][] = $migration;
+            continue;
+        }
+        $plan = MIGRATE_APPLY[$migration];
+        if (!migrate_present($pdo, $plan['requires'])) {
+            $result['missing'][] = $migration;
+            $result['skipped'][] = $migration . ' (needs ' . $plan['requires'] . ' first)';
+            continue;
+        }
+        try {
+            foreach ($plan['sql'] as $sql) {
+                $pdo->exec($sql);   // DDL commits on its own in MySQL
+            }
+            $result['applied'][] = $migration;
+        } catch (PDOException $e) {
+            $result['missing'][] = $migration;
+            $result['errors'][] = $migration . ': database error ' . (int) ($e->errorInfo[1] ?? 0);
+            error_log('TravelEase: migration ' . $migration . ' failed (database code ' . (int) ($e->errorInfo[1] ?? 0) . ').');
+            break;   // later migrations may depend on this one
+        }
+    }
+    $result['not_checkable'] = ['014 (data-only update)'];
+    if ($result['errors']) {
+        http_response_code(500);
+    }
+    echo json_encode($result);
+} catch (Throwable $e) {
+    error_log('TravelEase: migration job failed (' . get_class($e) . ').');
+    http_response_code(500);
+    echo '{"error":"Migration job failed"}';
+    if (PHP_SAPI === 'cli') { exit(1); }
+} finally {
+    if ($pdo !== null && $locked) {
+        $pdo->query("SELECT RELEASE_LOCK('travelease_migrate')");
+    }
+}
