@@ -29,6 +29,7 @@
 /* ---- Duplicate form in trip settings ---- */
 .duplicate-form { margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--line); }
 .duplicate-form label { margin-top: 0; }
+.duplicate-form-card { margin-top: .6rem; padding-top: 0; border-top: 0; }
 .duplicate-form .btn-sm { margin-top: .6rem; }
 
 /* ---- Weather ---- */

@@ -3,7 +3,8 @@
  *   - Weather: Open-Meteo geocoding + 16-day forecast, shown only when trip
  *     days fall inside the forecast window. Sends only the destination text.
  *   - Currency: Frankfurter (European Central Bank reference rates) converts
- *     the budget totals for display. Sends only currency codes.
+ *     the budget totals for display, with ExchangeRate-API's open endpoint
+ *     for currencies the ECB does not publish. Sends only currency codes.
  * Failures leave the sections hidden; nothing on the page depends on them.
  */
 (function () {
@@ -115,20 +116,42 @@
         var note = box.querySelector('.currency-convert-note');
         var rates = null;
 
-        getJson('https://api.frankfurter.dev/v1/latest?base=' + encodeURIComponent(base)).then(function (data) {
-            rates = data.rates || {};
+        // European Central Bank rates (Frankfurter) first; ExchangeRate-API's
+        // open endpoint fills only the currencies the ECB does not publish
+        // (VND, TWD, AED), or all of them when the trip's own currency is one.
+        var sources = [];
+        var ecb = getJson('https://api.frankfurter.dev/v1/latest?base=' + encodeURIComponent(base))
+            .then(function (data) { return data; }, function () { return null; });
+        ecb.then(function (data) {
+            rates = data && data.rates ? data.rates : {};
+            if (data) sources.push('European Central Bank reference rates for ' + data.date);
+            var missing = CURRENCIES.filter(function (c) { return c !== base && !rates[c]; });
+            if (!missing.length) return;
+            return getJson('https://open.er-api.com/v6/latest/' + encodeURIComponent(base)).then(function (er) {
+                if (er.result !== 'success' || !er.rates) return;
+                var used = false;
+                missing.forEach(function (c) { if (er.rates[c]) { rates[c] = er.rates[c]; used = true; } });
+                if (used) sources.push((data ? 'VND, TWD and AED: ' : '') + 'ExchangeRate-API');
+            }, function () { /* keep what the ECB gave */ });
+        }).then(function () {
             CURRENCIES.forEach(function (code) {
-                if (code === base || !rates[code]) return;
+                if (code === base || !rates || !rates[code]) return;
                 var opt = document.createElement('option');
                 opt.value = code; opt.textContent = code;
                 select.appendChild(opt);
             });
             if (select.options.length < 2) return;
-            note.textContent = 'European Central Bank reference rate for ' + data.date + '. For planning only; your bank\'s rate will differ.';
+            note.textContent = 'Rates: ' + sources.join('; ') + '. For planning only; your bank\'s rate will differ. ';
+            if (sources.join(' ').indexOf('ExchangeRate-API') !== -1) {
+                var a = document.createElement('a');
+                a.href = 'https://www.exchangerate-api.com'; a.rel = 'noopener noreferrer'; a.target = '_blank';
+                a.textContent = 'Rates By Exchange Rate API';
+                note.appendChild(a);
+            }
             box.hidden = false;
             var saved = store('local', 'te-convert-to');
             if (saved && rates[saved]) { select.value = saved; render(); }
-        }).catch(function () { /* base currency not covered or offline: stay hidden */ });
+        }).catch(function () { /* stay hidden */ });
 
         function render() {
             var code = select.value;

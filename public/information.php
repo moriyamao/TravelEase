@@ -196,6 +196,8 @@ $updated = 'December 4, 2026';
                 <dd>When a trip's dates fall within the next 16 days, the trip page asks Open-Meteo for a weather forecast. Your browser sends it the trip's destination text, then the matching place's coordinates. Nothing else about the trip or its members is sent, and your browser's connection exposes your IP address.</dd>
                 <dt>Frankfurter</dt>
                 <dd>The trip page's budget card loads European Central Bank exchange rates from Frankfurter to show totals in another currency. Your browser sends only the currency codes; amounts are converted on your device.</dd>
+                <dt>ExchangeRate-API</dt>
+                <dd>Supplies exchange rates for currencies the European Central Bank does not publish (Vietnamese dong, New Taiwan dollar and UAE dirham). Your browser sends only the trip's currency code.</dd>
                 <dt>GitHub Actions</dt>
                 <dd>A scheduled job calls TravelEase about every five minutes to process due reminders and remove retired document files, and an administrator can run a database migration check the same way. The calls carry only a secret job key, not personal information.</dd>
             </dl>

@@ -953,6 +953,20 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                     </dl>
                 </section>
 
+                <section class="card" aria-labelledby="duplicate-heading">
+                    <h2 id="duplicate-heading" class="card-title"><?= $tripRole === 'owner' ? 'Reuse this trip' : 'Copy this trip' ?></h2>
+                    <p class="card-note">Copies the details, itinerary and packing list to new dates, as a new planning trip.</p>
+                    <form method="post" action="/customer/trips/duplicate.php" class="duplicate-form duplicate-form-card" novalidate data-live-validate>
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="trip_id" value="<?= (int) $trip['id'] ?>">
+                        <label for="duplicate-start">New start date</label>
+                        <?php if ($duplicateError): ?><p class="notice notice-error" role="alert"><?= $h($duplicateError) ?></p><?php endif; ?>
+                        <input type="date" id="duplicate-start" name="start_date" required min="<?= TRIP_DATE_MIN ?>" max="<?= TRIP_DATE_MAX ?>"
+                               data-label="New start date" data-hint="You become the owner of the copy. Members, expenses, bookings and comments are not copied.">
+                        <button type="submit" class="btn-secondary btn-sm"><?= $tripRole === 'owner' ? 'Duplicate trip' : 'Save a copy for myself' ?></button>
+                    </form>
+                </section>
+
                 <?php if ($canManageTrip): ?>
                     <section class="card card-settings" aria-labelledby="settings-title">
                         <h2 id="settings-title" class="card-title">Trip settings</h2>
@@ -965,15 +979,6 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                             </form>
                         </div>
                         <p class="card-note">Archiving files the trip away without deleting it. Deleting removes the trip for everyone and cannot be undone.</p>
-                        <form method="post" action="/customer/trips/duplicate.php" class="duplicate-form" novalidate data-live-validate>
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="trip_id" value="<?= (int) $trip['id'] ?>">
-                            <label for="duplicate-start">Duplicate this trip</label>
-                            <?php if ($duplicateError): ?><p class="notice notice-error" role="alert"><?= $h($duplicateError) ?></p><?php endif; ?>
-                            <input type="date" id="duplicate-start" name="start_date" required min="<?= TRIP_DATE_MIN ?>" max="<?= TRIP_DATE_MAX ?>"
-                                   data-label="New start date" data-hint="Copies the details, itinerary and packing list to new dates. Members, expenses and bookings are not copied.">
-                            <button type="submit" class="btn-secondary btn-sm">Duplicate trip</button>
-                        </form>
                         <form method="post" action="/customer/trips/delete.php" onsubmit="return confirm('Delete this trip? This cannot be undone.');">
                             <?= csrf_field() ?>
                             <input type="hidden" name="id" value="<?= (int) $trip['id'] ?>">

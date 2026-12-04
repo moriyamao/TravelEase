@@ -1,7 +1,7 @@
 <?php
 /**
- * Duplicate a trip the current customer owns as a new planning trip with a
- * new start date. Copies the trip details, the itinerary (dates shifted,
+ * Copy a trip the current customer is a member of (any role) into a new
+ * planning trip that they own, with a new start date. Copies the trip details, the itinerary (dates shifted,
  * not done, unassigned, without actual costs or linked places) and the
  * packing list (unpacked, unassigned). Members, expenses, bookings,
  * documents, reminders, comments and votes are not copied.
@@ -29,11 +29,11 @@ if (!$tripId) {
 }
 $pdo = get_db_connection();
 $me = (int) current_user_id();
-require_trip_permission($pdo, $tripId, 'manage_trip');
+require_trip_permission($pdo, $tripId, 'view');
 
 $fail = function (string $message) use ($tripId): void {
     $_SESSION['duplicate_error'][$tripId] = $message;
-    header('Location: /customer/trips/view.php?id=' . $tripId . '#settings-title', true, 303);
+    header('Location: /customer/trips/view.php?id=' . $tripId . '#duplicate-heading', true, 303);
     exit;
 };
 
@@ -50,7 +50,7 @@ if (rate_limit_reserve($pdo, $limitKey, 10, 3600, $window) > 0) {
 
 try {
     $pdo->beginTransaction();
-    lock_trip_and_require_permission($pdo, $tripId, 'manage_trip');
+    lock_trip_and_require_permission($pdo, $tripId, 'view');
     $stmt = $pdo->prepare('SELECT * FROM trips WHERE id = :id');
     $stmt->execute(['id' => $tripId]);
     $trip = $stmt->fetch();
