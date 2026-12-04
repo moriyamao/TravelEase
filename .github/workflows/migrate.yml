@@ -1,0 +1,41 @@
+name: Database migrations
+
+# Manual only. "check" reports which migrations the live database is missing
+# and changes nothing; "apply" also applies the ones jobs/migrate.php is
+# allowed to apply (currently 030 and 031). Safe to run more than once.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'check (report only) or apply'
+        required: true
+        default: check
+        type: choice
+        options: [check, apply]
+
+permissions: {}
+concurrency:
+  group: database-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run migration job
+        env:
+          REMINDER_JOB_SECRET: ${{ secrets.REMINDER_JOB_SECRET }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [ "${#REMINDER_JOB_SECRET}" -lt 32 ]; then
+            echo 'Set the REMINDER_JOB_SECRET repository secret first.'
+            exit 1
+          fi
+          APPLY=0
+          if [ "$MODE" = "apply" ]; then APPLY=1; fi
+          curl --fail-with-body --silent --show-error --max-time 150 --request POST \
+            --header "X-Reminder-Key: $REMINDER_JOB_SECRET" \
+            --header "X-Migrate-Apply: $APPLY" \
+            https://travelease-zp7o.onrender.com/jobs/migrate.php
+          echo
