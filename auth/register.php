@@ -17,6 +17,13 @@ $errors = [];
 $name   = '';
 $email  = '';
 
+// After a successful sign-up the browser is redirected here (POST, then GET),
+// so refreshing the "check your email" screen never re-submits the form.
+$checkEmail = null;
+if (isset($_GET['check_email']) && is_string($_SESSION['pending_verification_email'] ?? null)) {
+    $checkEmail = $_SESSION['pending_verification_email'];
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!csrf_verify($_POST['csrf_token'] ?? null)) {
@@ -40,10 +47,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($err = validate_password($password))     $errors[] = $err;
         if ($password !== $confirm)                  $errors[] = 'Passwords do not match.';
 
-        // The same message for new and already-registered addresses, so this
-        // form cannot be used to find out who has an account.
-        $registeredMessage = 'If that email can be registered, we sent a verification link to it. Check your inbox before signing in. If nothing arrives, use "Resend verification email" on the sign-in page.';
-
         if (empty($errors)) {
             $pdo = get_db_connection();
             // Each attempt can send an email (Brevo quota), so cap attempts in the
@@ -54,13 +57,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
 
             // Check whether an account with this email already exists.
-            $stmt = $pdo->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
+            $stmt = $pdo->prepare('SELECT id, name, email, email_verified_at FROM users WHERE email = :email LIMIT 1');
             $stmt->execute(['email' => $email]);
+            $existing = $stmt->fetch();
+            $registered = false;
 
             if ($wait > 0) {
                 $errors[] = 'Too many sign-up attempts. Please try again in about ' . max(1, (int) ceil($wait / 60)) . ' minutes.';
-            } elseif ($stmt->fetch()) {
-                $success = $registeredMessage;
+            } elseif ($existing) {
+                // Signing up again with an address that never got verified
+                // sends a fresh link (the first email may have been lost).
+                // Verified accounts get nothing. Both outcomes show the same
+                // screen, so this form cannot reveal who has an account.
+                request_email_verification_resend($pdo, $existing);
+                $registered = true;
             } else {
                 try {
                     $hash = password_hash($password, PASSWORD_DEFAULT);
@@ -80,13 +90,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     if (!send_email_verification($pdo, $userId, $email, $name)) {
                         error_log('TravelEase: verification email not sent after registration.');
+                    } else {
+                        // Starts the 60-second resend cooldown, so the
+                        // "Resend" button cannot fire a second email at once.
+                        reserve_email_verification_resend($pdo, $userId, client_ip() ?? '0.0.0.0');
                     }
-                    $success = $registeredMessage;
+                    $registered = true;
 
                 } catch (PDOException $e) {
                     error_log('TravelEase registration failed (database code ' . (int) ($e->errorInfo[1] ?? 0) . ').');
                     $errors[] = 'Something went wrong while creating your account. Please try again.';
                 }
+            }
+
+            if ($registered) {
+                $_SESSION['pending_verification_email'] = $email;
+                header('Location: /auth/register.php?check_email=1', true, 303);
+                exit;
             }
         }
     }
@@ -104,6 +124,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body class="auth-page">
     <div class="auth-shell"><aside class="auth-panel"><a class="auth-panel-brand" href="/public/index.php"><img src="/assets/images/travelease-logo-mark-light.svg" alt="" width="40" height="40"><span class="app-wordmark">Travel<span>Ease</span></span></a><div class="auth-panel-copy"><p class="auth-panel-kicker">Plan · organize · go</p><p class="auth-panel-title">Every route, date and plan in one calm place.</p></div><svg class="auth-panel-route" viewBox="0 0 600 260" aria-hidden="true" focusable="false"><path d="M20 230C300 230 300 60 560 60" fill="none" stroke="#f6f2e8" stroke-opacity=".9" stroke-width="10" stroke-linecap="round"/><path d="M20 250H580" fill="none" stroke="#f6f2e8" stroke-opacity=".18" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 14"/><circle cx="20" cy="230" r="13" fill="#f6f2e8"/><path d="M560 92c-12-16-24-27-24-44a24 24 0 1 1 48 0c0 17-12 28-24 44Z" fill="#bd4d28"/><circle cx="560" cy="48" r="9" fill="#f6f2e8"/></svg></aside>
     <main class="auth-container" id="main-content">
+        <?php if ($checkEmail !== null): ?>
+            <h1>Check your email</h1>
+            <p>We sent a verification link to <strong><?= htmlspecialchars($checkEmail, ENT_QUOTES, 'UTF-8') ?></strong>. Open it to activate your account, then sign in. The link works once and expires in 24 hours.</p>
+            <p class="auth-hint">Can't find it? Check your spam or promotions folder. If this email already has an account, just sign in.</p>
+
+            <form method="post" action="/auth/resend_verification.php" class="auth-resend-form">
+                <?= csrf_field() ?>
+                <input type="hidden" name="email" value="<?= htmlspecialchars($checkEmail, ENT_QUOTES, 'UTF-8') ?>">
+                <button type="submit" class="auth-secondary-button">Resend verification email</button>
+            </form>
+
+            <p class="auth-alt-action"><a href="/auth/login.php">Go to sign in</a></p>
+            <p class="auth-alt-action">Wrong email? <a href="/auth/register.php">Create the account again</a></p>
+        <?php else: ?>
         <h1>Create your TravelEase account</h1>
 
         <?php if (!empty($errors)): ?>
@@ -114,26 +148,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </ul>
         <?php endif; ?>
 
-        <?php if (!empty($success)): ?>
-            <p class="success-message" role="status"><?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?></p>
-        <?php endif; ?>
-
-        <form method="post" action="/auth/register.php" novalidate>
+        <form method="post" action="/auth/register.php" novalidate data-live-validate data-sequential>
             <?= csrf_field() ?>
 
             <label for="name">Full name</label>
-            <input type="text" id="name" name="name" required maxlength="100"
+            <input type="text" id="name" name="name" required minlength="<?= NAME_MIN_LENGTH ?>" maxlength="<?= NAME_MAX_LENGTH ?>"
+                   data-rule="name" data-label="Full name" autocomplete="name"
+                   data-hint="<?= NAME_MIN_LENGTH ?>–<?= NAME_MAX_LENGTH ?> characters. Letters, spaces, periods, apostrophes and hyphens."
                    value="<?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?>">
 
             <label for="email">Email</label>
-            <input type="email" id="email" name="email" required maxlength="255"
+            <input type="email" id="email" name="email" required maxlength="254" autocomplete="email"
+                   data-label="Email" data-hint="We'll send a verification link here."
                    value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>">
 
             <label for="password">Password</label>
-            <input type="password" id="password" name="password" required minlength="8">
+            <input type="password" id="password" name="password" required minlength="<?= PASSWORD_MIN_LENGTH ?>"
+                   data-rule="password" data-label="Password" autocomplete="new-password"
+                   data-hint="<?= PASSWORD_MIN_LENGTH ?>–<?= PASSWORD_MAX_BYTES ?> characters, with at least one letter and one number.">
 
             <label for="confirm_password">Confirm password</label>
-            <input type="password" id="confirm_password" name="confirm_password" required minlength="8">
+            <input type="password" id="confirm_password" name="confirm_password" required
+                   data-match="password" data-label="Confirm password" autocomplete="new-password">
+
+            <p class="auth-agreement" data-show-when-valid hidden>
+                By creating an account, you agree to the TravelEase
+                <a href="/public/information.php#terms" target="_blank" rel="noopener">Terms of use</a>
+                and acknowledge our <a href="/public/information.php#privacy" target="_blank" rel="noopener">Privacy notice</a>
+                and <a href="/public/information.php#ai" target="_blank" rel="noopener">AI disclaimer</a>.
+            </p>
 
             <button type="submit">Create account</button>
         </form>
@@ -141,7 +184,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <p class="auth-alt-action">
             Already have an account? <a href="/auth/login.php">Sign in</a>
         </p>
-        <p class="auth-alt-action">How TravelEase handles your information: <a href="/public/information.php">terms, privacy, AI and services</a></p>
+        <?php endif; ?>
     </main></div>
+    <script src="/assets/js/form-validation.js" defer></script>
 </body>
 </html>

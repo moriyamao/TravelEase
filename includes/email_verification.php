@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/transactional_mail.php';
+require_once __DIR__ . '/rate_limit.php';
 
 function reserve_email_verification_resend(PDO $pdo, int $userId, string $ipAddress): bool
 {
@@ -45,6 +46,35 @@ function release_email_verification_resend(PDO $pdo, int $userId, string $ipAddr
          WHERE user_id = :user_id AND ip_address = :ip_address'
     );
     $stmt->execute(['user_id' => $userId, 'ip_address' => $ipAddress]);
+}
+
+/**
+ * Sends a new verification link to an unverified account, within the same
+ * limits as the resend page: one send per 60 seconds per account and address,
+ * and at most three accepted sends per account per hour. Refused or failed
+ * attempts give their reservations back. Callers show one generic message
+ * whatever happens here, so no outcome reveals whether an account exists.
+ */
+function request_email_verification_resend(PDO $pdo, array $user): void
+{
+    if (($user['email_verified_at'] ?? null) !== null) {
+        return;
+    }
+    $key = rate_limit_key('resend_user', (string) $user['id']);
+    $window = null;
+    try {
+        if (rate_limit_reserve($pdo, $key, 3, 3600, $window) === 0) {
+            $ipAddress = client_ip() ?? '0.0.0.0';
+            if (!reserve_email_verification_resend($pdo, (int) $user['id'], $ipAddress)) {
+                rate_limit_refund($pdo, $key, $window);
+            } elseif (!send_email_verification($pdo, (int) $user['id'], $user['email'], $user['name'])) {
+                release_email_verification_resend($pdo, (int) $user['id'], $ipAddress);
+                rate_limit_refund($pdo, $key, $window);
+            }
+        }
+    } catch (PDOException $e) {
+        error_log('TravelEase: verification resend unavailable (database code ' . (int) ($e->errorInfo[1] ?? 0) . ').');
+    }
 }
 
 /**

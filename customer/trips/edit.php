@@ -69,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $endDate     = trim($_POST['end_date'] ?? '');
         $status      = trim($_POST['status'] ?? 'planning');
         $currency    = trim($_POST['budget_currency'] ?? 'PHP');
-        $budget      = trim($_POST['budget_amount'] ?? '');
+        $budget      = normalize_money_input($_POST['budget_amount'] ?? '');
         $notes       = trim($_POST['notes'] ?? '');
         // An older form without the time zone field keeps the current zone (resolved under the lock).
         $postedZone  = array_key_exists('time_zone', $_POST) ? (is_string($_POST['time_zone']) ? trim($_POST['time_zone']) : "") : null;
@@ -217,27 +217,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </ul>
             <?php endif; ?>
 
-            <form method="post" action="/customer/trips/edit.php?id=<?= (int) $tripId ?>" novalidate>
+            <form method="post" action="/customer/trips/edit.php?id=<?= (int) $tripId ?>" novalidate data-live-validate data-sequential>
                 <?= csrf_field() ?>
                 <input type="hidden" name="id" value="<?= (int) $tripId ?>">
 
                 <label for="name">Trip name</label>
-                <input type="text" id="name" name="name" required maxlength="150"
+                <input type="text" id="name" name="name" required minlength="<?= TRIP_TEXT_MIN_LENGTH ?>" maxlength="<?= TRIP_TEXT_MAX_LENGTH ?>"
+                       data-label="Trip name" data-hint="<?= TRIP_TEXT_MIN_LENGTH ?>–<?= TRIP_TEXT_MAX_LENGTH ?> characters."
                        value="<?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?>">
 
                 <label for="destination">Destination</label>
-                <input type="text" id="destination" name="destination" required maxlength="150"
+                <input type="text" id="destination" name="destination" required minlength="<?= TRIP_TEXT_MIN_LENGTH ?>" maxlength="<?= TRIP_TEXT_MAX_LENGTH ?>"
+                       data-label="Destination" data-hint="<?= TRIP_TEXT_MIN_LENGTH ?>–<?= TRIP_TEXT_MAX_LENGTH ?> characters."
                        value="<?= htmlspecialchars($destination, ENT_QUOTES, 'UTF-8') ?>">
 
                 <div class="form-row">
                     <div>
                         <label for="start_date">Start date</label>
-                        <input type="date" id="start_date" name="start_date" required
+                        <input type="date" id="start_date" name="start_date" required min="<?= TRIP_DATE_MIN ?>" max="<?= TRIP_DATE_MAX ?>" data-label="Start date"
                                value="<?= htmlspecialchars($startDate, ENT_QUOTES, 'UTF-8') ?>">
                     </div>
                     <div>
                         <label for="end_date">End date</label>
-                        <input type="date" id="end_date" name="end_date" required
+                        <input type="date" id="end_date" name="end_date" required min="<?= TRIP_DATE_MIN ?>" max="<?= TRIP_DATE_MAX ?>"
+                               data-after="start_date" data-max-days="<?= TRIP_MAX_DAYS ?>" data-label="End date"
                                value="<?= htmlspecialchars($endDate, ENT_QUOTES, 'UTF-8') ?>">
                     </div>
                 </div>
@@ -262,7 +265,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div>
                         <label for="budget_amount">Budget (optional)</label>
                         <input type="text" inputmode="decimal" id="budget_amount" name="budget_amount"
-                               placeholder="e.g. 25000.00"
+                               placeholder="e.g. 25000.00" data-rule="money" data-label="Budget"
                                value="<?= htmlspecialchars($budget, ENT_QUOTES, 'UTF-8') ?>">
                     </div>
                 </div>
@@ -272,11 +275,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <small id="time-zone-help">Automatic reminders that have not been sent move with a new zone. Custom reminders keep the moment you saved; only how they are shown changes.</small>
 
                 <label for="notes">Notes (optional)</label>
-                <textarea id="notes" name="notes" rows="4" maxlength="5000"><?= htmlspecialchars($notes, ENT_QUOTES, 'UTF-8') ?></textarea>
+                <textarea id="notes" name="notes" rows="4" maxlength="5000" data-label="Notes"><?= htmlspecialchars($notes, ENT_QUOTES, 'UTF-8') ?></textarea>
 
                 <button type="submit">Save Changes</button>
             </form>
         </div>
     </main>
+    <script src="/assets/js/form-validation.js" defer></script>
 </body>
 </html>

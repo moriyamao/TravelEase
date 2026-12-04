@@ -1,10 +1,168 @@
 <?php
+/**
+ * Public start page. Signed-in people go straight to their dashboard;
+ * everyone else sees a preview of what TravelEase does, with sign-in and
+ * sign-up calls to action. The trip shown here is sample content written
+ * into this page, not data from any account.
+ */
 require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/auth.php';
 
 if (is_logged_in()) {
     header('Location: /includes/redirect_dashboard.php');
-} else {
-    header('Location: /auth/login.php');
+    exit;
 }
-exit;
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TravelEase — Plan trips together, all in one place</title>
+    <meta name="description" content="TravelEase keeps your trip dates, day-by-day itinerary, budget, shared expenses and travel companions in one calm place.">
+    <link rel="icon" href="/assets/images/travelease-logo-mark.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/css/tokens.css">
+    <link rel="stylesheet" href="/assets/css/app.css">
+    <link rel="stylesheet" href="/assets/css/landing.css">
+</head>
+<body class="landing">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <header class="landing-header">
+        <div class="landing-header-inner">
+            <a class="app-brand" href="/public/index.php" aria-label="TravelEase home">
+                <img src="/assets/images/travelease-logo-mark.svg" alt="" width="34" height="34">
+                <span class="app-wordmark">Travel<span>Ease</span></span>
+            </a>
+            <nav class="landing-nav" aria-label="Main">
+                <a href="#features">Features</a>
+                <a href="#how-it-works">How it works</a>
+                <a class="landing-signin" href="/auth/login.php">Sign in</a>
+                <a class="landing-btn landing-btn-small" href="/auth/register.php">Sign up free</a>
+            </nav>
+        </div>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+        <section class="landing-hero">
+            <div class="landing-hero-copy">
+                <p class="landing-kicker">Plan · organize · go</p>
+                <h1>Your whole trip, in one calm place.</h1>
+                <p class="landing-lead">Dates, day-by-day plans, budgets and the friends you travel with. TravelEase replaces the scattered notes, spreadsheets and group chats.</p>
+                <div class="landing-cta-row">
+                    <a class="landing-btn" href="/auth/register.php">Start planning for free</a>
+                    <a class="landing-btn landing-btn-ghost" href="/auth/login.php">I already have an account</a>
+                </div>
+                <p class="landing-fineprint">Free to use. Sign up with email or Google.</p>
+            </div>
+
+            <div class="landing-preview" aria-label="Preview of a sample trip in TravelEase">
+                <div class="preview-window">
+                    <div class="preview-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+                    <div class="preview-body">
+                        <div class="preview-trip-head">
+                            <div>
+                                <p class="preview-eyebrow">Sample trip</p>
+                                <p class="preview-title">A long weekend in Tokyo</p>
+                                <p class="preview-meta">Tokyo, Japan · Mar 14 – Mar 17 · 4 days</p>
+                            </div>
+                            <span class="preview-chip">Planning</span>
+                        </div>
+
+                        <div class="preview-budget">
+                            <div class="preview-budget-row"><span>Budget used</span><strong>¥86,400 of ¥120,000</strong></div>
+                            <div class="preview-meter" aria-hidden="true"><span style="width:72%"></span></div>
+                        </div>
+
+                        <p class="preview-day">Day 1 · Friday</p>
+                        <ol class="preview-timeline">
+                            <li><time>09:00</time><div><strong>Tsukiji Outer Market</strong><small>Breakfast · ¥3,000</small></div><span class="preview-done" aria-label="Done">✓</span></li>
+                            <li><time>13:00</time><div><strong>teamLab Planets</strong><small>Activity · ¥3,800</small></div></li>
+                            <li><time>18:30</time><div><strong>Shibuya Sky at sunset</strong><small>Sightseeing · ¥2,200</small></div></li>
+                        </ol>
+
+                        <div class="preview-members">
+                            <span class="preview-avatar" style="background:#bd4d28">M</span>
+                            <span class="preview-avatar" style="background:#24745b">A</span>
+                            <span class="preview-avatar" style="background:#172b42">J</span>
+                            <small>3 travelers editing together</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="preview-note" aria-hidden="true">
+                    <strong>Heads up</strong>
+                    <span>Two activities on Day 2 overlap. Move one?</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="landing-strip" aria-label="Highlights">
+            <p><strong>Itineraries</strong> by day</p>
+            <p><strong>Budgets</strong> that add up</p>
+            <p><strong>Shared</strong> with your group</p>
+            <p><strong>Maps</strong> of your places</p>
+        </section>
+
+        <section class="landing-section" id="features" aria-labelledby="features-heading">
+            <p class="landing-kicker">What you get</p>
+            <h2 id="features-heading">Everything a trip needs, nothing it doesn't.</h2>
+            <div class="landing-features">
+                <article>
+                    <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/></svg></div>
+                    <h3>Day-by-day itinerary</h3>
+                    <p>Add activities with times, places and costs. TravelEase warns you about overlaps and plans that fall outside your trip dates.</p>
+                </article>
+                <article>
+                    <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h18v10H3zM3 11h18M7 15h3"/></svg></div>
+                    <h3>Budget and shared expenses</h3>
+                    <p>Compare planned and actual costs, split expenses equally or your own way, and see who owes what.</p>
+                </article>
+                <article>
+                    <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20c0-3 3-5 6-5s6 2 6 5M14 15c3 0 8 1 8 5"/></svg></div>
+                    <h3>Plan together</h3>
+                    <p>Invite friends as editors, commenters or viewers. Vote on activities, leave comments and see every change in the trip history.</p>
+                </article>
+                <article>
+                    <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg></div>
+                    <h3>Places and maps</h3>
+                    <p>Save the places you want to visit, see them on a map, and check travel times between back-to-back stops.</p>
+                </article>
+                <article>
+                    <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/></svg></div>
+                    <h3>AI trip ideas</h3>
+                    <p>Get activity ideas and a quick review of your plan. Nothing changes until you pick what to keep.</p>
+                </article>
+                <article>
+                    <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4Z"/></svg></div>
+                    <h3>Help when you need it</h3>
+                    <p>Ask the built-in assistant, and reach a real person on our support team when it matters.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="landing-section landing-steps-section" id="how-it-works" aria-labelledby="how-heading">
+            <p class="landing-kicker">How it works</p>
+            <h2 id="how-heading">From "we should go" to "we're going" in three steps.</h2>
+            <ol class="landing-steps">
+                <li><span>01</span><h3>Create your trip</h3><p>Pick a destination, dates and a budget. It takes under a minute.</p></li>
+                <li><span>02</span><h3>Build the plan</h3><p>Add activities day by day, or start from a few AI ideas.</p></li>
+                <li><span>03</span><h3>Bring your people</h3><p>Invite your travel group and plan, vote and split costs together.</p></li>
+            </ol>
+        </section>
+
+        <section class="landing-final" aria-labelledby="final-heading">
+            <h2 id="final-heading">Your next trip is waiting.</h2>
+            <p>Create a free account and plan your first trip today.</p>
+            <div class="landing-cta-row landing-cta-center">
+                <a class="landing-btn landing-btn-light" href="/auth/register.php">Create a free account</a>
+                <a class="landing-btn landing-btn-outline-light" href="/auth/login.php">Sign in</a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="landing-footer">
+        <p>TravelEase is a trip planner. It does not take payments or book flights or hotels.</p>
+        <p><a href="/public/information.php">Terms, privacy, AI and services</a></p>
+    </footer>
+</body>
+</html>

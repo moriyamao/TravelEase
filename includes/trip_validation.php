@@ -6,8 +6,15 @@ function validate_trip_timezone(string $zone): ?string
 
 /**
  * Server-side validation for trip create/edit forms.
- * Client-side validation on the forms is for usability only.
+ * Client-side validation on the forms is for usability only; the forms check
+ * the same limits live (assets/js/form-validation.js).
  */
+
+const TRIP_TEXT_MIN_LENGTH = 2;
+const TRIP_TEXT_MAX_LENGTH = 150;
+const TRIP_MAX_DAYS = 365;
+const TRIP_DATE_MIN = '2000-01-01';
+const TRIP_DATE_MAX = '2100-12-31';
 
 function validate_trip_name(string $name): ?string
 {
@@ -15,7 +22,10 @@ function validate_trip_name(string $name): ?string
     if ($name === '') {
         return 'Trip name is required.';
     }
-    if (mb_strlen($name) > 150) {
+    if (mb_strlen($name) < TRIP_TEXT_MIN_LENGTH) {
+        return 'Trip name must be at least ' . TRIP_TEXT_MIN_LENGTH . ' characters.';
+    }
+    if (mb_strlen($name) > TRIP_TEXT_MAX_LENGTH) {
         return 'Trip name must be 150 characters or fewer.';
     }
     return null;
@@ -27,7 +37,10 @@ function validate_trip_destination(string $destination): ?string
     if ($destination === '') {
         return 'Destination is required.';
     }
-    if (mb_strlen($destination) > 150) {
+    if (mb_strlen($destination) < TRIP_TEXT_MIN_LENGTH) {
+        return 'Destination must be at least ' . TRIP_TEXT_MIN_LENGTH . ' characters.';
+    }
+    if (mb_strlen($destination) > TRIP_TEXT_MAX_LENGTH) {
         return 'Destination must be 150 characters or fewer.';
     }
     return null;
@@ -63,8 +76,15 @@ function validate_trip_dates(string $startDate, string $endDate): ?string
     if ($err = validate_date_format($endDate, 'End date')) {
         return $err;
     }
+    if ($startDate < TRIP_DATE_MIN || $startDate > TRIP_DATE_MAX || $endDate < TRIP_DATE_MIN || $endDate > TRIP_DATE_MAX) {
+        return 'Trip dates must be between ' . TRIP_DATE_MIN . ' and ' . TRIP_DATE_MAX . '.';
+    }
     if ($endDate < $startDate) {
         return 'End date cannot be before start date.';
+    }
+    $days = (new DateTimeImmutable($startDate))->diff(new DateTimeImmutable($endDate))->days + 1;
+    if ($days > TRIP_MAX_DAYS) {
+        return 'A trip can be at most ' . TRIP_MAX_DAYS . ' days long.';
     }
     return null;
 }
@@ -124,4 +144,10 @@ function validate_money_amount(string $amount, string $fieldLabel): ?string
         return "{$fieldLabel} is too large.";
     }
     return null;
+}
+
+/** Accepts "25,000.50" as typed and returns "25000.50" for validation and storage. */
+function normalize_money_input(string $amount): string
+{
+    return str_replace([',', ' '], '', trim($amount));
 }

@@ -144,3 +144,18 @@ main[tabindex="-1"]:focus { outline: none; }
     .app-page { padding-top: var(--space-4); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* ---- Live form validation (assets/js/form-validation.js) ---- */
+.field-feedback { margin: .35rem 0 0; font-size: .8rem; line-height: 1.4; }
+.field-feedback:empty { display: none; }
+.field-hint-text { color: var(--ink-muted); }
+.field-error { color: var(--caution); font-weight: 600; }
+.field-error::before { content: "! "; font-weight: 700; }
+input.is-invalid, select.is-invalid, textarea.is-invalid { border-color: var(--caution) !important; background-color: #fffafa; }
+input.is-valid, textarea.is-valid { border-color: var(--route) !important; }
+input.is-locked, select.is-locked, textarea.is-locked { background-color: var(--paper-deep) !important; cursor: not-allowed; opacity: .6; }
+button:disabled, button[aria-disabled="true"], input[type="submit"]:disabled { opacity: .45; cursor: not-allowed !important; transform: none !important; box-shadow: none !important; }
+.auth-page .auth-container button[type="submit"]:disabled:hover, .planning-primary:disabled:hover { background: var(--stamp); }
+.planning-secondary:disabled:hover { color: var(--ink-muted); text-decoration: none; }
+.auth-agreement { margin: 1rem 0 0; padding: .75rem .9rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); color: var(--ink-soft); font-size: .82rem; line-height: 1.5; }
+.auth-agreement a { font-weight: 600; }
