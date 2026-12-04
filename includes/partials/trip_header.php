@@ -19,6 +19,7 @@ $tripHeaderTabs = [
     'expenses' => ['/customer/trips/expenses.php?id=' . $tripHeaderId, 'Expenses'],
     'references' => ['/customer/trips/references.php?id=' . $tripHeaderId, 'Bookings'],
     'reminders' => ['/customer/trips/reminders.php?id=' . $tripHeaderId, 'Reminders'],
+    'packing' => ['/customer/trips/packing.php?id=' . $tripHeaderId, 'Packing'],
     'history' => ['/customer/trips/history.php?id=' . $tripHeaderId, 'History'],
 ];
 if ($tripHeaderOwner) {

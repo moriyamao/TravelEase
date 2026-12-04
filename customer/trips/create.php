@@ -47,6 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         foreach ($values as $field => $default) {
             $values[$field] = is_string($_POST[$field] ?? null) ? trim($_POST[$field]) : $default;
         }
+        $values['budget_amount'] = normalize_money_input($values['budget_amount']);
     }
     if (!csrf_verify(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) {
         $errors[] = 'Your session expired. Please try again.';
@@ -212,20 +213,20 @@ $dayCount = $values['start_date'] && $values['end_date'] && !validate_trip_dates
                 <p class="eyebrow">Step 01 / Trip details</p>
                 <h2 id="planning-heading">Where are we headed?</h2>
                 <p class="planning-subtitle">Start with the essentials. We’ll help with the inspiration.</p>
-                <form method="post" action="/customer/trips/create.php" class="planning-form">
+                <form method="post" action="/customer/trips/create.php" class="planning-form" novalidate data-live-validate data-sequential>
                     <?= csrf_field() ?>
                     <input type="hidden" name="draft_id" value="<?= plan_escape($draftId) ?>">
                     <label for="destination">Destination</label>
-                    <input id="destination" name="destination" placeholder="A city, region, or country" maxlength="150" required value="<?= plan_escape($values['destination']) ?>">
+                    <input id="destination" name="destination" placeholder="A city, region, or country" minlength="<?= TRIP_TEXT_MIN_LENGTH ?>" maxlength="<?= TRIP_TEXT_MAX_LENGTH ?>" required data-label="Destination" data-hint="<?= TRIP_TEXT_MIN_LENGTH ?>–<?= TRIP_TEXT_MAX_LENGTH ?> characters." value="<?= plan_escape($values['destination']) ?>">
                     <label for="name">Give your trip a name</label>
-                    <input id="name" name="name" placeholder="A long weekend in Tokyo" maxlength="150" required value="<?= plan_escape($values['name']) ?>">
+                    <input id="name" name="name" placeholder="A long weekend in Tokyo" minlength="<?= TRIP_TEXT_MIN_LENGTH ?>" maxlength="<?= TRIP_TEXT_MAX_LENGTH ?>" required data-label="Trip name" data-hint="<?= TRIP_TEXT_MIN_LENGTH ?>–<?= TRIP_TEXT_MAX_LENGTH ?> characters." value="<?= plan_escape($values['name']) ?>">
                     <div class="form-row">
-                        <div><label for="start_date">Departure</label><input type="date" id="start_date" name="start_date" required value="<?= plan_escape($values['start_date']) ?>"></div>
-                        <div><label for="end_date">Return</label><input type="date" id="end_date" name="end_date" required value="<?= plan_escape($values['end_date']) ?>"></div>
+                        <div><label for="start_date">Departure</label><input type="date" id="start_date" name="start_date" required min="<?= TRIP_DATE_MIN ?>" max="<?= TRIP_DATE_MAX ?>" data-label="Departure date" value="<?= plan_escape($values['start_date']) ?>"></div>
+                        <div><label for="end_date">Return</label><input type="date" id="end_date" name="end_date" required min="<?= TRIP_DATE_MIN ?>" max="<?= TRIP_DATE_MAX ?>" data-after="start_date" data-max-days="<?= TRIP_MAX_DAYS ?>" data-label="Return date" value="<?= plan_escape($values['end_date']) ?>"></div>
                     </div>
                     <div class="form-row">
                         <div><label for="budget_currency">Currency</label><select id="budget_currency" name="budget_currency"><?php foreach (TRIP_ALLOWED_CURRENCIES as $code): ?><option <?= $values['budget_currency'] === $code ? 'selected' : '' ?>><?= $code ?></option><?php endforeach; ?></select></div>
-                        <div><label for="budget_amount">Trip budget <span>(optional)</span></label><input inputmode="decimal" id="budget_amount" name="budget_amount" placeholder="Your total budget" value="<?= plan_escape($values['budget_amount']) ?>"></div>
+                        <div><label for="budget_amount">Trip budget <span>(optional)</span></label><input inputmode="decimal" id="budget_amount" name="budget_amount" placeholder="Your total budget" data-rule="money" data-label="Trip budget" data-hint="Numbers only, like 25000 or 25,000.50." value="<?= plan_escape($values['budget_amount']) ?>"></div>
                     </div>
                     <label for="time_zone">Trip time zone</label>
                     <select id="time_zone" name="time_zone" aria-describedby="time-zone-help"><?php foreach (DateTimeZone::listIdentifiers() as $zone): ?><option value="<?= htmlspecialchars($zone, ENT_QUOTES, 'UTF-8') ?>" <?= $values['time_zone'] === $zone ? 'selected' : '' ?>><?= htmlspecialchars(str_replace('_', ' ', $zone), ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select>
@@ -233,20 +234,21 @@ $dayCount = $values['start_date'] && $values['end_date'] && !validate_trip_dates
                     <div class="planning-divider"></div>
                     <h3>A trip that feels like you</h3>
                     <label for="interests">What would you love to do?</label>
-                    <input id="interests" name="interests" maxlength="120" placeholder="Street food, museums, nature, hidden gems..." value="<?= plan_escape($values['interests']) ?>">
+                    <input id="interests" name="interests" maxlength="120" data-label="Interests" data-hint="Optional. Up to 120 characters." placeholder="Street food, museums, nature, hidden gems..." value="<?= plan_escape($values['interests']) ?>">
                     <fieldset class="pace-options"><legend>Your travel pace</legend>
                         <?php foreach (['relaxed' => ['Take it slow', 'Room to wander'], 'balanced' => ['A bit of both', 'Explore and unwind'], 'packed' => ['See it all', 'Make the most of each day']] as $pace => $copy): ?>
                         <label class="pace-option"><input type="radio" name="pace" value="<?= $pace ?>" <?= $values['pace'] === $pace ? 'checked' : '' ?>><span><strong><?= $copy[0] ?></strong><small><?= $copy[1] ?></small></span></label>
                         <?php endforeach; ?>
                     </fieldset>
                     <details class="planning-extra"><summary>Notes and trip status</summary>
-                        <label for="notes">Notes <span>(optional)</span></label><textarea id="notes" name="notes" rows="3" maxlength="5000"><?= plan_escape($values['notes']) ?></textarea>
+                        <label for="notes">Notes <span>(optional)</span></label><textarea id="notes" name="notes" rows="3" maxlength="5000" data-label="Notes"><?= plan_escape($values['notes']) ?></textarea>
                         <label for="status">Status</label><select id="status" name="status"><?php foreach (['planning', 'confirmed', 'completed', 'cancelled'] as $status): ?><option value="<?= $status ?>" <?= $values['status'] === $status ? 'selected' : '' ?>><?= ucfirst($status) ?></option><?php endforeach; ?></select>
                     </details>
                     <button class="planning-primary" name="action" value="recommend">Find ideas for my trip <span aria-hidden="true">↗</span></button>
                     <button class="planning-secondary" name="action" value="skip">I’ll build my own itinerary →</button>
                     <p class="planning-disclosure">To suggest activities, we send your destination, dates, budget, interests, and pace to our AI provider. You review every idea before saving.</p>
                 </form>
+                <script src="/assets/js/form-validation.js" defer></script>
             <?php else: ?>
                 <p class="eyebrow">Step 02 / Your starting itinerary</p>
                 <h2 id="planning-heading">Choose what speaks to you.</h2>

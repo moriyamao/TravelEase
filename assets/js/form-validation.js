@@ -1,0 +1,247 @@
+/*
+ * Live form validation (usability only; the server re-checks everything).
+ *
+ * Opt in with <form data-live-validate>. Each input, select and textarea is
+ * checked from its own attributes:
+ *   required, minlength, maxlength, type="email"
+ *   data-rule="name" | "password" | "money"
+ *   data-match="other-field-id"    must equal that field (confirm password)
+ *   data-after="other-field-id"    date on or after that field's date
+ *   data-label="Trip name"         name used in messages (defaults to the <label>)
+ *   data-hint="2–100 characters"   grey help text shown until there is an error
+ *
+ * Form options:
+ *   data-sequential      fields after the first invalid one are disabled, so
+ *                        people fill the form in order
+ *   [data-show-when-valid] inside the form: hidden until every field is valid
+ *
+ * Submit buttons stay disabled until every field is valid. Errors appear under
+ * the field as soon as someone types in it or leaves it, never on an untouched
+ * empty field.
+ */
+(function () {
+    'use strict';
+
+    var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    var NAME = /^[\p{L}\p{M}][\p{L}\p{M} .'\-]*$/u;
+    var MONEY = /^\d{1,8}(\.\d{1,2})?$/;
+
+    function byteLength(value) {
+        return new TextEncoder().encode(value).length;
+    }
+
+    function charLength(value) {
+        return Array.from(value).length;
+    }
+
+    function labelFor(field) {
+        if (field.dataset.label) return field.dataset.label;
+        var label = field.id ? document.querySelector('label[for="' + field.id + '"]') : null;
+        if (!label) return 'This field';
+        var clone = label.cloneNode(true);
+        clone.querySelectorAll('span').forEach(function (s) { s.remove(); });
+        return clone.textContent.trim() || 'This field';
+    }
+
+    function isCheckable(field) {
+        if (!field.name && !field.id) return false;
+        if (field.hidden) return false;
+        var type = (field.type || '').toLowerCase();
+        return ['hidden', 'submit', 'button', 'reset', 'image'].indexOf(type) === -1;
+    }
+
+    /** Returns an error message, or '' when the field is valid. */
+    function check(field) {
+        var type = (field.type || '').toLowerCase();
+        if (type === 'radio' || type === 'checkbox') {
+            if (!field.required || type === 'checkbox') return '';
+            var group = field.form.querySelectorAll('input[type="radio"][name="' + field.name + '"]');
+            return Array.prototype.some.call(group, function (r) { return r.checked; }) ? '' : 'Choose an option.';
+        }
+
+        var raw = field.value || '';
+        var value = field.tagName === 'TEXTAREA' || type === 'password' ? raw : raw.trim();
+        var label = labelFor(field);
+        var rule = field.dataset.rule || '';
+
+        if (value === '') {
+            if (type === 'date' && field.validity && field.validity.badInput) return label + ' must be a valid date.';
+            return field.required ? label + ' is required.' : '';
+        }
+
+        var min = parseInt(field.getAttribute('minlength') || field.dataset.minlength || '0', 10);
+        var max = parseInt(field.getAttribute('maxlength') || field.dataset.maxlength || '0', 10);
+        var length = charLength(value);
+        if (min && length < min) return label + ' must be at least ' + min + ' characters.';
+        if (max && length > max) return label + ' must be ' + max + ' characters or fewer.';
+
+        if (type === 'email' && !EMAIL.test(value)) return 'Enter a valid email address, like name@example.com.';
+
+        if (rule === 'name') {
+            if (!NAME.test(value)) return label + ' can only use letters, spaces, periods, apostrophes and hyphens.';
+        } else if (rule === 'password') {
+            if (byteLength(raw) > 72) return 'Password is too long. Use 72 characters or fewer.';
+            if (!/[A-Za-z]/.test(raw) || !/\d/.test(raw)) return 'Password needs at least one letter and one number.';
+        } else if (rule === 'money') {
+            if (!MONEY.test(value.replace(/,/g, ''))) return label + ' must be a number with up to 2 decimal places, like 25000 or 1500.50.';
+        }
+
+        if (field.dataset.match) {
+            var other = document.getElementById(field.dataset.match);
+            if (other && other.value !== raw) return 'Passwords do not match.';
+        }
+
+        if (type === 'date') {
+            var minDate = field.getAttribute('min');
+            var maxDate = field.getAttribute('max');
+            if ((minDate && value < minDate) || (maxDate && value > maxDate)) {
+                return label + ' must be between ' + minDate + ' and ' + maxDate + '.';
+            }
+        }
+
+        if (field.dataset.after) {
+            var start = document.getElementById(field.dataset.after);
+            if (start && start.value && value < start.value) {
+                return label + ' cannot be before ' + labelFor(start).toLowerCase() + '.';
+            }
+            var maxDays = parseInt(field.dataset.maxDays || '0', 10);
+            if (start && start.value && maxDays) {
+                var days = Math.round((Date.parse(value + 'T00:00:00Z') - Date.parse(start.value + 'T00:00:00Z')) / 86400000) + 1;
+                if (days > maxDays) return 'A trip can be at most ' + maxDays + ' days long.';
+            }
+        }
+        return '';
+    }
+
+    function messageEl(field) {
+        var id = (field.id || field.name) + '-feedback';
+        var el = document.getElementById(id);
+        if (el) return el;
+        el = document.createElement('p');
+        el.id = id;
+        el.className = 'field-feedback';
+        el.setAttribute('aria-live', 'polite');
+        // Keep radio groups' message after the whole group.
+        var anchor = field.type === 'radio' ? field.closest('fieldset') || field : field;
+        anchor.insertAdjacentElement('afterend', el);
+        var described = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+        if (described.indexOf(id) === -1) described.push(id);
+        field.setAttribute('aria-describedby', described.join(' '));
+        return el;
+    }
+
+    function render(field, error, touched) {
+        var el = messageEl(field);
+        var showError = touched && error !== '' && !field.disabled;
+        field.classList.toggle('is-invalid', showError);
+        field.classList.toggle('is-valid', touched && error === '' && field.value.trim() !== '');
+        if (showError) {
+            field.setAttribute('aria-invalid', 'true');
+            el.textContent = error;
+            el.className = 'field-feedback field-error';
+        } else {
+            field.removeAttribute('aria-invalid');
+            el.textContent = field.dataset.hint || '';
+            el.className = 'field-feedback' + (field.dataset.hint ? ' field-hint-text' : '');
+        }
+    }
+
+    function setup(form) {
+        var touched = new WeakSet();
+        var sequential = form.hasAttribute('data-sequential');
+        var fields = Array.prototype.filter.call(form.elements, function (f) {
+            return (f.tagName === 'INPUT' || f.tagName === 'SELECT' || f.tagName === 'TEXTAREA') && isCheckable(f);
+        });
+        // One message per radio group (on its first radio).
+        var radioSeen = {};
+        var checked = fields.filter(function (f) {
+            if (f.type !== 'radio') return true;
+            if (radioSeen[f.name]) return false;
+            radioSeen[f.name] = true;
+            return true;
+        });
+        var buttons = Array.prototype.filter.call(form.querySelectorAll('button, input[type="submit"]'), function (b) {
+            return (b.type || 'submit').toLowerCase() === 'submit' && !b.hasAttribute('data-skip-validation');
+        });
+        var showWhenValid = form.querySelectorAll('[data-show-when-valid]');
+
+        // Values that are already there (sent back by the server) count as touched.
+        checked.forEach(function (f) {
+            if (f.type !== 'radio' && f.type !== 'checkbox' && f.value.trim() !== '' && f.tagName !== 'SELECT') touched.add(f);
+        });
+
+        function update() {
+            var allValid = true;
+            var blocked = false;
+            checked.forEach(function (field) {
+                var group = field.type === 'radio'
+                    ? form.querySelectorAll('input[type="radio"][name="' + field.name + '"]') : [field];
+                if (sequential) {
+                    Array.prototype.forEach.call(group, function (g) {
+                        g.disabled = blocked;
+                        var wrapper = g.closest('.form-row > div') || null;
+                        if (wrapper) wrapper.classList.toggle('is-locked', blocked);
+                        g.classList.toggle('is-locked', blocked);
+                    });
+                }
+                var error = check(field);
+                render(field, error, touched.has(field));
+                if (error !== '') {
+                    allValid = false;
+                    blocked = true;
+                }
+            });
+            buttons.forEach(function (b) {
+                b.disabled = !allValid;
+                b.setAttribute('aria-disabled', allValid ? 'false' : 'true');
+            });
+            showWhenValid.forEach(function (el) { el.hidden = !allValid; });
+            return allValid;
+        }
+
+        fields.forEach(function (field) {
+            var mark = function () {
+                var target = field.type === 'radio' ? checked.filter(function (c) { return c.name === field.name; })[0] : field;
+                if (target) touched.add(target);
+                update();
+            };
+            field.addEventListener('input', mark);
+            field.addEventListener('change', mark);
+            field.addEventListener('blur', function () {
+                if (field.type !== 'radio' && (field.value !== '' || field.required)) touched.add(field);
+                update();
+            });
+        });
+
+        // Linked fields re-check each other (confirm password, return date).
+        checked.forEach(function (field) {
+            ['match', 'after'].forEach(function (key) {
+                var other = field.dataset[key] ? document.getElementById(field.dataset[key]) : null;
+                if (other) other.addEventListener('input', update);
+            });
+        });
+
+        form.addEventListener('submit', function (event) {
+            checked.forEach(function (f) { touched.add(f); });
+            if (!update()) {
+                event.preventDefault();
+                var first = form.querySelector('.is-invalid');
+                if (first) first.focus();
+            }
+        });
+
+        // Browsers may autofill after load without firing input events.
+        update();
+        window.setTimeout(update, 600);
+    }
+
+    function init() {
+        document.querySelectorAll('form[data-live-validate]').forEach(setup);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();

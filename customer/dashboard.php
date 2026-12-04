@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/session.php';
+require_once __DIR__ . '/../includes/trip_countdown.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/auth.php';
@@ -15,7 +16,7 @@ $unreadNotifications = count_unread_notifications($pdo, current_user_id());
 // Ownership scoping: only ever fetch trips belonging to the logged-in
 // user. There is no code path here that accepts a user_id from the client.
 $stmt = $pdo->prepare(
-    'SELECT id, name, destination, start_date, end_date, status
+    'SELECT id, name, destination, start_date, end_date, status, time_zone
      FROM trips
      WHERE user_id = :user_id AND archived_at ' . $archiveCondition . '
      ORDER BY start_date ASC'
@@ -24,7 +25,7 @@ $stmt->execute(['user_id' => current_user_id()]);
 $trips = $stmt->fetchAll();
 
 $stmt = $pdo->prepare(
-    'SELECT t.id, t.name, t.destination, t.start_date, t.end_date, t.status, m.role
+    'SELECT t.id, t.name, t.destination, t.start_date, t.end_date, t.status, t.time_zone, m.role
      FROM trip_memberships m
      JOIN trips t ON t.id = m.trip_id
      WHERE m.user_id = :user_id AND m.role <> :owner
@@ -220,7 +221,7 @@ $navCurrent = 'trips';
                             <div class="journey-body">
                                 <h4><a class="journey-link" href="/customer/trips/view.php?id=<?= (int) $trip['id'] ?>"><?= $h($trip['name']) ?></a></h4>
                                 <p class="journey-destination"><?= $h($trip['destination']) ?></p>
-                                <p class="journey-meta"><span><?= $h($dateRange($trip['start_date'], $trip['end_date'])) ?></span><span><?= $tripDays($trip['start_date'], $trip['end_date']) ?> days</span></p>
+                                <p class="journey-meta"><span><?= $h($dateRange($trip['start_date'], $trip['end_date'])) ?></span><span><?= $tripDays($trip['start_date'], $trip['end_date']) ?> days</span><?php if ($cd = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_zone'], $trip['status'])): ?><span class="journey-countdown"><?= $h($cd) ?></span><?php endif; ?></p>
                             </div>
                             <span class="chip chip-status-<?= $h($trip['status']) ?>"><?= $h($statusLabels[$trip['status']] ?? $trip['status']) ?></span>
                         </li>
@@ -244,7 +245,7 @@ $navCurrent = 'trips';
                             <div class="journey-body">
                                 <h4><a class="journey-link" href="/customer/trips/view.php?id=<?= (int) $sharedTrip['id'] ?>"><?= $h($sharedTrip['name']) ?></a></h4>
                                 <p class="journey-destination"><?= $h($sharedTrip['destination']) ?></p>
-                                <p class="journey-meta"><span><?= $h($dateRange($sharedTrip['start_date'], $sharedTrip['end_date'])) ?></span><span>Your role: <?= $h(ucfirst($sharedTrip['role'])) ?></span></p>
+                                <p class="journey-meta"><span><?= $h($dateRange($sharedTrip['start_date'], $sharedTrip['end_date'])) ?></span><span>Your role: <?= $h(ucfirst($sharedTrip['role'])) ?></span><?php if ($cd = trip_countdown($sharedTrip['start_date'], $sharedTrip['end_date'], $sharedTrip['time_zone'], $sharedTrip['status'])): ?><span class="journey-countdown"><?= $h($cd) ?></span><?php endif; ?></p>
                             </div>
                             <span class="chip chip-status-<?= $h($sharedTrip['status']) ?>"><?= $h($statusLabels[$sharedTrip['status']] ?? $sharedTrip['status']) ?></span>
                         </li>

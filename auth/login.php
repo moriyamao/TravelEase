@@ -14,9 +14,18 @@ if (is_logged_in()) {
 $errors = [];
 $email  = '';
 $notice = null;
+$needsVerification = false;   // shows the resend button only for this error
 if (($_SESSION['auth_notice'] ?? null) === 'idle_timeout') {
     unset($_SESSION['auth_notice']);
     $notice = 'You were signed out after 30 minutes of inactivity. Please sign in again.';
+}
+$success = null;
+if (($_GET['signed_out'] ?? null) === 'password') {
+    $notice = 'Your password was changed, so you were signed out. Sign in with your new password.';
+} elseif (isset($_GET['password_reset'])) {
+    $success = 'Your password was updated. Sign in with your new password.';
+} elseif (isset($_GET['email_changed'])) {
+    $success = 'Your email was changed. Sign in with your new email address.';
 }
 
 // Failed sign-ins are limited in the database (survives new sessions and
@@ -84,7 +93,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors[] = 'Incorrect email or password.';
             } elseif ($user['email_verified_at'] === null) {
                 $refundSlots();   // correct password: not a failure
-                $errors[] = 'Please verify your email address before signing in. You can request a new verification email below.';
+                $needsVerification = true;
+                $errors[] = 'Please verify your email address before signing in. Open the link we emailed you, or send a new one below.';
             } else {
                 $refundSlots();   // successful sign-in: not a failure
                 session_regenerate_id(true);
@@ -95,6 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                $_SESSION['user_email'] = $user['email'];
                $_SESSION['authenticated_at'] = time(); // FR-34: recent sign-in check for account deletion
                $_SESSION['last_activity'] = time();
+               $_SESSION['credential_fp'] = credential_fingerprint($user['password_hash']);
 
                 // Go straight to the role's dashboard (role was just read
                 // from the database above); that page re-checks access.
@@ -120,6 +131,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php if (isset($_GET['account_deleted'])): ?>
             <p class="success-message" role="status">Your account was deleted.</p>
         <?php endif; ?>
+        <?php if ($success): ?>
+            <p class="success-message" role="status"><?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?></p>
+        <?php endif; ?>
         <?php if ($notice): ?>
             <p class="notice notice-warning" role="status"><?= htmlspecialchars($notice, ENT_QUOTES, 'UTF-8') ?></p>
         <?php endif; ?>
@@ -133,15 +147,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </ul>
         <?php endif; ?>
 
-        <form method="post" action="/auth/login.php" novalidate>
+        <?php if ($needsVerification): ?>
+            <form method="post" action="/auth/resend_verification.php" class="auth-resend-form auth-resend-inline">
+                <?= csrf_field() ?>
+                <input type="hidden" name="email" value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>">
+                <button type="submit" class="auth-secondary-button">Resend verification email</button>
+            </form>
+        <?php endif; ?>
+
+        <form method="post" action="/auth/login.php" novalidate data-live-validate>
             <?= csrf_field() ?>
 
             <label for="email">Email</label>
-            <input type="email" id="email" name="email" required
+            <input type="email" id="email" name="email" required maxlength="254" autocomplete="email" data-label="Email"
                    value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>">
 
             <label for="password">Password</label>
-            <input type="password" id="password" name="password" required>
+            <input type="password" id="password" name="password" required autocomplete="current-password" data-label="Password">
+            <p class="auth-forgot"><a href="/auth/forgot_password.php">Forgot password?</a></p>
 
             <button type="submit">Sign in</button>
         </form>
@@ -149,8 +172,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <p class="auth-alt-action">
             Don't have an account? <a href="/auth/register.php">Create account</a>
         </p>
-        <p class="auth-alt-action"><a href="/auth/resend_verification.php">Resend verification email</a></p>
-        <p class="auth-alt-action"><a href="/public/information.php">Terms, privacy, AI and services</a></p>
 
         <div class="auth-divider"><span>or</span></div>
 
@@ -160,9 +181,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div id="google-signin-button"></div>
     </main></div>
 
+    <script src="/assets/js/form-validation.js" defer></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script>
         window.onload = function () {
+            // Ad blockers or a bad connection can stop Google's script loading;
+            // password sign-in must keep working without it.
+            if (!window.google || !google.accounts || !google.accounts.id) return;
             google.accounts.id.initialize({
                 client_id: <?= json_encode(getenv('GOOGLE_CLIENT_ID') ?: '', JSON_UNESCAPED_SLASHES) ?>,
                 callback: handleGoogleCredential

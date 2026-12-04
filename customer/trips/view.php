@@ -12,6 +12,7 @@ require_once __DIR__ . '/../../includes/trip_references.php';
 require_once __DIR__ . '/../../includes/trip_progress.php';
 require_once __DIR__ . '/../../includes/plan_review.php';
 require_once __DIR__ . '/../../includes/notifications.php';
+require_once __DIR__ . '/../../includes/trip_validation.php';
 
 require_role(['customer']);
 
@@ -247,6 +248,11 @@ $roleHelp = [
     'viewer' => 'View only.',
 ][$tripRole] ?? '';
 $planOpen = $recommendations || $recommendationError;
+$tripNotice = $_SESSION['trip_notice'][$tripId] ?? null;
+$duplicateError = $_SESSION['duplicate_error'][$tripId] ?? null;
+unset($_SESSION['trip_notice'][$tripId], $_SESSION['duplicate_error'][$tripId]);
+require_once __DIR__ . '/../../includes/trip_countdown.php';
+$countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_zone'], $trip['status']);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -263,6 +269,7 @@ $planOpen = $recommendations || $recommendationError;
     <link rel="stylesheet" href="/assets/css/chat-widget.css">
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/trip.css">
+    <link rel="stylesheet" href="/assets/css/extras.css">
 </head>
 <body class="app-body">
     <?php require __DIR__ . '/../../includes/partials/app_header.php'; ?>
@@ -278,6 +285,8 @@ $planOpen = $recommendations || $recommendationError;
             <p class="notice notice-warning" role="status">This trip is archived. Its status, permissions and reminders are unchanged. The owner can restore it from Trip settings.</p>
         <?php endif; ?>
 
+        <?php if ($tripNotice): ?><p class="notice notice-success" role="status"><?= $h($tripNotice) ?></p><?php endif; ?>
+
         <section class="trip-hero" aria-labelledby="trip-title">
             <div class="trip-hero-main">
                 <p class="trip-hero-tags">
@@ -291,7 +300,12 @@ $planOpen = $recommendations || $recommendationError;
                 <div><dt>Dates</dt><dd><?= $h($tripDates) ?></dd></div>
                 <div><dt>Length</dt><dd><?= $tripLength ?> <?= $tripLength === 1 ? 'day' : 'days' ?></dd></div>
                 <div><dt>Times shown in</dt><dd><?= $h(str_replace('_', ' ', $trip['time_zone'])) ?></dd></div>
+                <?php if ($countdown !== null): ?><div><dt>When</dt><dd><?= $h($countdown) ?></dd></div><?php endif; ?>
             </dl>
+            <p class="trip-hero-tools">
+                <a href="/customer/trips/calendar.php?id=<?= (int) $trip['id'] ?>" class="btn-light">Add to calendar (.ics)</a>
+                <a href="/customer/trips/print.php?id=<?= (int) $trip['id'] ?>" class="btn-light">Print itinerary</a>
+            </p>
             <?php if ($canManageTrip): ?>
                 <a href="/customer/trips/edit.php?id=<?= (int) $trip['id'] ?>" class="btn-light trip-hero-edit">Edit trip</a>
             <?php endif; ?>
@@ -303,6 +317,7 @@ $planOpen = $recommendations || $recommendationError;
             <a href="/customer/trips/expenses.php?id=<?= (int) $tripId ?>">Expenses</a>
             <a href="/customer/trips/references.php?id=<?= (int) $tripId ?>">Bookings</a>
             <a href="/customer/trips/reminders.php?id=<?= (int) $tripId ?>">Reminders</a>
+            <a href="/customer/trips/packing.php?id=<?= (int) $tripId ?>">Packing</a>
             <a href="/customer/trips/history.php?id=<?= (int) $tripId ?>">History</a>
             <?php if ($canManageTrip): ?>
                 <a href="/customer/trips/share_links.php?id=<?= (int) $tripId ?>">Share links</a>
@@ -335,6 +350,14 @@ $planOpen = $recommendations || $recommendationError;
                 <strong><?= count($scheduleWarnings) ?></strong>
                 <span class="summary-sub"><?= $scheduleWarnings ? (count($scheduleWarnings) === 1 ? 'activity needs a look' : 'activities need a look') : 'No warnings' ?></span>
             </div>
+        </section>
+
+        <section class="trip-weather" id="trip-weather" aria-labelledby="trip-weather-title" hidden
+                 data-destination="<?= $h($trip['destination']) ?>" data-start="<?= $h($trip['start_date']) ?>" data-end="<?= $h($trip['end_date']) ?>" data-zone="<?= $h($trip['time_zone']) ?>">
+            <h2 id="trip-weather-title" class="card-title">Weather forecast</h2>
+            <p class="trip-weather-place"></p>
+            <ol class="trip-weather-days"></ol>
+            <p class="card-note">Forecast from Open-Meteo for the trip days in the next 16 days. Forecasts change; check again before you go.</p>
         </section>
 
         <div class="trip-layout">
@@ -769,6 +792,13 @@ $planOpen = $recommendations || $recommendationError;
                             <div class="kv-total<?= $remaining >= 0 ? '' : ' is-over' ?>"><dt><?= $remaining >= 0 ? 'Remaining' : 'Over budget' ?></dt><dd><?= $money(abs($remaining)) ?></dd></div>
                         <?php endif; ?>
                     </dl>
+                    <div class="currency-convert" hidden data-currency="<?= $h($trip['budget_currency']) ?>"
+                         data-amounts="<?= $h(json_encode(['planned' => $totalEstimated, 'actual' => $totalActual, 'budget' => $trip['budget_amount'] !== null ? (float) $trip['budget_amount'] : null])) ?>">
+                        <label for="convert-to">Show in another currency</label>
+                        <select id="convert-to"><option value="">Choose…</option></select>
+                        <dl class="kv-list currency-convert-results" hidden></dl>
+                        <p class="card-note currency-convert-note" hidden></p>
+                    </div>
                     <a class="card-link" href="/customer/trips/expenses.php?id=<?= (int) $tripId ?>">Shared expenses <span aria-hidden="true">→</span></a>
                 </section>
 
@@ -923,6 +953,20 @@ $planOpen = $recommendations || $recommendationError;
                     </dl>
                 </section>
 
+                <section class="card" aria-labelledby="duplicate-heading">
+                    <h2 id="duplicate-heading" class="card-title"><?= $tripRole === 'owner' ? 'Reuse this trip' : 'Copy this trip' ?></h2>
+                    <p class="card-note">Copies the details, itinerary and packing list to new dates, as a new planning trip.</p>
+                    <form method="post" action="/customer/trips/duplicate.php" class="duplicate-form duplicate-form-card" novalidate data-live-validate>
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="trip_id" value="<?= (int) $trip['id'] ?>">
+                        <label for="duplicate-start">New start date</label>
+                        <?php if ($duplicateError): ?><p class="notice notice-error" role="alert"><?= $h($duplicateError) ?></p><?php endif; ?>
+                        <input type="date" id="duplicate-start" name="start_date" required min="<?= TRIP_DATE_MIN ?>" max="<?= TRIP_DATE_MAX ?>"
+                               data-label="New start date" data-hint="You become the owner of the copy. Members, expenses, bookings and comments are not copied.">
+                        <button type="submit" class="btn-secondary btn-sm"><?= $tripRole === 'owner' ? 'Duplicate trip' : 'Save a copy for myself' ?></button>
+                    </form>
+                </section>
+
                 <?php if ($canManageTrip): ?>
                     <section class="card card-settings" aria-labelledby="settings-title">
                         <h2 id="settings-title" class="card-title">Trip settings</h2>
@@ -955,5 +999,7 @@ $planOpen = $recommendations || $recommendationError;
     <?php require __DIR__ . '/../../includes/partials/support_chathead.php'; ?>
     <?php require __DIR__ . '/../../includes/partials/support_launcher.php'; ?>
     <script src="/assets/js/trip-page.js" defer></script>
+    <script src="/assets/js/form-validation.js" defer></script>
+    <script src="/assets/js/trip-extras.js" defer></script>
 </body>
 </html>
