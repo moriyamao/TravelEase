@@ -2,7 +2,7 @@
 
 TravelEase is a web-based personal travel planner built with PHP, MySQL, and plain HTML, CSS, and JavaScript. Travelers can organize trips, build dated itineraries, compare estimated and actual costs, and ask for support without keeping their plans across separate notes and chat threads.
 
-**[Open the live website](https://travelease-zp7o.onrender.com/auth/login.php)** · **[Project documents and source archive](https://drive.google.com/drive/folders/1C91ePF2k7MLfVX0I5oTWhF0jxdev-ipV)**
+**[Open the live website](https://travelease-zp7o.onrender.com/)** · **[Project documents and source archive](https://drive.google.com/drive/folders/1C91ePF2k7MLfVX0I5oTWhF0jxdev-ipV)**
 
 This is a Mapúa University academic team project. The repository has progressed beyond its original authentication and trip-CRUD milestones: it includes itinerary management, budgeting, profile updates, staff support, and admin account management.
 
