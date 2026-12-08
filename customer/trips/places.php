@@ -123,10 +123,10 @@ $categoryLabel = fn($c) => ITINERARY_CATEGORIES[$c ?? ''] ?? 'Uncategorized';
 
             <section class="places-search-card" aria-labelledby="search-title" data-search-panel hidden>
                 <h2 id="search-title">Find a place</h2>
-                <form id="place-search-form" class="place-search-form">
+                <form id="place-search-form" class="place-search-form" novalidate data-live-validate data-no-lock>
                     <label for="place-q">Search by name or address</label>
                     <div class="place-search-row">
-                        <input id="place-q" name="q" minlength="2" maxlength="100" required placeholder="e.g. Fushimi Inari Taisha">
+                        <input id="place-q" name="q" minlength="2" maxlength="100" required data-label="Search" placeholder="e.g. Fushimi Inari Taisha">
                         <button type="submit">Search</button>
                     </div>
                 </form>
@@ -159,10 +159,10 @@ $categoryLabel = fn($c) => ITINERARY_CATEGORIES[$c ?? ''] ?? 'Uncategorized';
                 <label for="new-name">Name</label>
                 <input id="new-name" name="name" required maxlength="150" data-label="Place name">
                 <label for="new-address">Address (optional)</label>
-                <input id="new-address" name="address" maxlength="255">
+                <input id="new-address" name="address" maxlength="255" data-label="Address">
                 <div class="form-row">
-                    <div><label for="new-lat">Latitude (optional)</label><input id="new-lat" name="latitude" inputmode="decimal" placeholder="35.0116"></div>
-                    <div><label for="new-lon">Longitude (optional)</label><input id="new-lon" name="longitude" inputmode="decimal" placeholder="135.7681"></div>
+                    <div><label for="new-lat">Latitude (optional)</label><input id="new-lat" name="latitude" inputmode="decimal" placeholder="35.0116" data-rule="latitude" data-pair="new-lon" data-label="Latitude"></div>
+                    <div><label for="new-lon">Longitude (optional)</label><input id="new-lon" name="longitude" inputmode="decimal" placeholder="135.7681" data-rule="longitude" data-pair="new-lat" data-label="Longitude"></div>
                 </div>
                 <label for="new-category">Category (optional)</label>
                 <select id="new-category" name="category">
@@ -209,19 +209,19 @@ $categoryLabel = fn($c) => ITINERARY_CATEGORIES[$c ?? ''] ?? 'Uncategorized';
                             <?php if ($canEdit): ?>
                                 <details class="place-edit">
                                     <summary>Edit</summary>
-                                    <form method="post" action="/customer/trips/place_action.php">
+                                    <form method="post" action="/customer/trips/place_action.php" novalidate data-live-validate>
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="trip_id" value="<?= (int) $tripId ?>">
                                         <input type="hidden" name="action" value="update">
                                         <input type="hidden" name="place_id" value="<?= (int) $p['id'] ?>">
                                         <input type="hidden" name="version" value="<?= (int) $p['version'] ?>">
                                         <label for="name-<?= (int) $p['id'] ?>">Name</label>
-                                        <input id="name-<?= (int) $p['id'] ?>" name="name" required maxlength="150" value="<?= $e($p['name']) ?>">
+                                        <input id="name-<?= (int) $p['id'] ?>" name="name" required maxlength="150" data-label="Place name" value="<?= $e($p['name']) ?>">
                                         <label for="address-<?= (int) $p['id'] ?>">Address (optional)</label>
                                         <input id="address-<?= (int) $p['id'] ?>" name="address" maxlength="255" value="<?= $e($p['address']) ?>">
                                         <div class="form-row">
-                                            <div><label for="lat-<?= (int) $p['id'] ?>">Latitude</label><input id="lat-<?= (int) $p['id'] ?>" name="latitude" inputmode="decimal" value="<?= $e($p['latitude']) ?>"></div>
-                                            <div><label for="lon-<?= (int) $p['id'] ?>">Longitude</label><input id="lon-<?= (int) $p['id'] ?>" name="longitude" inputmode="decimal" value="<?= $e($p['longitude']) ?>"></div>
+                                            <div><label for="lat-<?= (int) $p['id'] ?>">Latitude</label><input id="lat-<?= (int) $p['id'] ?>" name="latitude" inputmode="decimal" data-rule="latitude" data-pair="lon-<?= (int) $p['id'] ?>" data-label="Latitude" value="<?= $e($p['latitude']) ?>"></div>
+                                            <div><label for="lon-<?= (int) $p['id'] ?>">Longitude</label><input id="lon-<?= (int) $p['id'] ?>" name="longitude" inputmode="decimal" data-rule="longitude" data-pair="lat-<?= (int) $p['id'] ?>" data-label="Longitude" value="<?= $e($p['longitude']) ?>"></div>
                                         </div>
                                         <label for="category-<?= (int) $p['id'] ?>">Category</label>
                                         <select id="category-<?= (int) $p['id'] ?>" name="category">

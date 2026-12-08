@@ -8,6 +8,10 @@
  *   data-match="other-field-id"    must equal that field (confirm password)
  *   data-after="other-field-id"    date on or after that field's date
  *   data-start-time="field-id"     end time: needs that start time and must be later
+ *   data-rule="latitude" | "longitude"  -90..90 / -180..180
+ *   data-pair="other-field-id"     both filled or both empty (coordinates)
+ *   type="file" + data-max-bytes   size and accept="" types of the chosen file
+ *   form data-no-lock              the page's own script submits it (no "Sending…" lock)
  *   data-label="Trip name"         name used in messages (defaults to the <label>)
  *   pattern="..."                  checked against the whole value; message from
  *                                  data-pattern-message
@@ -83,11 +87,25 @@
             return Array.prototype.some.call(group, function (r) { return r.checked; }) ? '' : 'Choose an option.';
         }
 
+        if (type === 'file') {
+            var file = field.files && field.files[0];
+            if (!file) return field.required ? 'Choose a file.' : '';
+            var maxBytes = parseInt(field.dataset.maxBytes || '0', 10);
+            if (maxBytes && file.size > maxBytes) return 'That file is too large. The limit is ' + Math.round(maxBytes / 1048576 * 10) / 10 + ' MB.';
+            var accept = (field.getAttribute('accept') || '').split(',').map(function (a) { return a.trim(); }).filter(Boolean);
+            if (accept.length && accept.indexOf(file.type) === -1) return 'Choose a PDF, JPEG or PNG file.';
+            return '';
+        }
+
         var raw = field.value || '';
         var value = field.tagName === 'TEXTAREA' || type === 'password' ? raw : raw.trim();
         var label = labelFor(field);
         var rule = field.dataset.rule || '';
 
+        if (value === '' && field.dataset.pair) {
+            var partner = document.getElementById(field.dataset.pair);
+            if (partner && partner.value.trim() !== '') return 'Enter both latitude and longitude, or leave both empty.';
+        }
         if (value === '') {
             if (type === 'date' && field.validity && field.validity.badInput) return label + ' must be a valid date.';
             return field.required ? label + ' is required.' : '';
@@ -110,6 +128,10 @@
         } else if (rule === 'password') {
             if (byteLength(raw) > 72) return 'Password is too long. Use 72 characters or fewer.';
             if (!/[A-Za-z]/.test(raw) || !/\d/.test(raw)) return 'Password needs at least one letter and one number.';
+        } else if (rule === 'latitude' || rule === 'longitude') {
+            var limit = rule === 'latitude' ? 90 : 180;
+            var num = /^-?\d{1,3}(\.\d+)?$/.test(value) ? parseFloat(value) : NaN;
+            if (isNaN(num) || num < -limit || num > limit) return label + ' must be a number from -' + limit + ' to ' + limit + '.';
         } else if (rule === 'money') {
             if (!MONEY.test(value.replace(/,/g, ''))) return label + ' must be a number with up to 2 decimal places, like 25000 or 1500.50.';
         }
@@ -281,13 +303,24 @@
 
         // Linked fields re-check each other (confirm password, return date).
         checked.forEach(function (field) {
-            ['match', 'after', 'startTime'].forEach(function (key) {
+            ['match', 'after', 'startTime', 'pair'].forEach(function (key) {
                 var other = field.dataset[key] ? document.getElementById(field.dataset[key]) : null;
-                if (other) other.addEventListener('input', update);
+                if (!other) return;
+                other.addEventListener('input', function () {
+                    // Typing one coordinate shows "enter both" on its empty partner straight away.
+                    if (key === 'pair' && other.value.trim() !== '') touched.add(field);
+                    update();
+                });
             });
         });
 
         form.addEventListener('submit', function (event) {
+            // A "go back" button (formnovalidate / data-skip-validation) never waits for valid input.
+            var by = event.submitter;
+            if (by && (by.hasAttribute('formnovalidate') || by.hasAttribute('data-skip-validation'))) {
+                if (!form.hasAttribute('data-no-lock')) lockWhileSending(form, by);
+                return;
+            }
             checked.forEach(function (f) { touched.add(f); });
             if (!update()) {
                 event.preventDefault();
@@ -295,7 +328,7 @@
                 if (first) first.focus();
                 return;
             }
-            lockWhileSending(form, event.submitter);
+            if (!form.hasAttribute('data-no-lock')) lockWhileSending(form, event.submitter);
         });
 
         // Browsers may autofill after load without firing input events.
