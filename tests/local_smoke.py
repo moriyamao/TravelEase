@@ -62,7 +62,8 @@ class Forms(HTMLParser):
             self.links.add(attrs['href'])
         if tag == 'form':
             self.current = [attrs.get('method', 'get').lower(), attrs.get('action', ''), []]
-        elif self.current is not None and tag in ['input', 'select', 'textarea', 'button'] and attrs.get('name'):
+        elif self.current is not None and tag in ['input', 'select', 'textarea', 'button'] and attrs.get('name') \
+                and attrs['name'] != 'fingerprint':   # the trip form's stale-edit token is new, not a lost field
             value = attrs.get('value', '') if attrs.get('type') == 'hidden' and attrs['name'] != 'csrf_token' else ''
             self.current[2].append((attrs['name'], value))
 
