@@ -199,7 +199,7 @@ $renderFields = function () use ($e, $field, $editing): void {
                                 </div>
                             <?php endforeach; ?>
                             <?php if ($canEdit && count($documents[$r['id']] ?? []) < 3): ?>
-                                <form method="post" action="/customer/trips/document_action.php" enctype="multipart/form-data" class="reference-form">
+                                <form method="post" action="/customer/trips/document_action.php" enctype="multipart/form-data" class="reference-form" novalidate data-live-validate>
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="upload">
                                     <input type="hidden" name="trip_id" value="<?= (int) $tripId ?>">
@@ -207,7 +207,7 @@ $renderFields = function () use ($e, $field, $editing): void {
                                     <input type="hidden" name="version" value="<?= (int) $r['version'] ?>">
                                     <input type="hidden" name="MAX_FILE_SIZE" value="2097152">
                                     <label for="document-<?= (int) $r['id'] ?>">Attach PDF, JPEG or PNG (2 MB maximum)</label>
-                                    <input id="document-<?= (int) $r['id'] ?>" name="document" type="file" accept="application/pdf,image/jpeg,image/png" required>
+                                    <input id="document-<?= (int) $r['id'] ?>" name="document" type="file" accept="application/pdf,image/jpeg,image/png" required data-max-bytes="2097152" data-label="File">
                                     <button type="submit">Upload attachment</button>
                                 </form>
                             <?php endif; ?>

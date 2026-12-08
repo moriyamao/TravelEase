@@ -555,13 +555,13 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                                             </ul>
                                                         <?php endif; ?>
                                                         <?php if ($canGiveFeedback): ?>
-                                                            <form class="comment-form" method="post" action="/customer/trips/item_feedback.php">
+                                                            <form class="comment-form" method="post" action="/customer/trips/item_feedback.php" novalidate data-live-validate>
                                                                 <?= csrf_field() ?>
                                                                 <input type="hidden" name="trip_id" value="<?= (int) $trip['id'] ?>">
                                                                 <input type="hidden" name="item_id" value="<?= $itemId ?>">
                                                                 <input type="hidden" name="action" value="comment">
                                                                 <label for="comment-<?= $itemId ?>">Add a comment</label>
-                                                                <textarea id="comment-<?= $itemId ?>" name="body" rows="2" maxlength="1000" required></textarea>
+                                                                <textarea id="comment-<?= $itemId ?>" name="body" rows="2" maxlength="1000" required data-label="Comment"></textarea>
                                                                 <button type="submit" class="btn-secondary btn-sm">Post comment</button>
                                                             </form>
                                                         <?php endif; ?>
@@ -731,13 +731,13 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                             </summary>
                             <div class="assist-tool-body">
                                 <p class="assist-privacy">Place details may be inaccurate; check them before you go. Your destination, dates, budget, interests, and pace are sent to the AI service for this request.</p>
-                                <form class="ideas-request" method="post" action="/customer/trips/view.php?id=<?= (int) $trip['id'] ?>#trip-ideas">
+                                <form class="ideas-request" method="post" action="/customer/trips/view.php?id=<?= (int) $trip['id'] ?>#trip-ideas" novalidate data-live-validate>
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="recommend">
                                     <div class="form-grid">
                                         <div>
                                             <label for="trip-interests">What do you enjoy?</label>
-                                            <input id="trip-interests" name="interests" maxlength="120" placeholder="Art, food, nature..." value="<?= $h($interests) ?>">
+                                            <input id="trip-interests" name="interests" maxlength="120" data-label="Interests" data-hint="Optional. Up to 120 characters." placeholder="Art, food, nature..." value="<?= $h($interests) ?>">
                                         </div>
                                         <div>
                                             <label for="trip-pace">Travel pace</label>

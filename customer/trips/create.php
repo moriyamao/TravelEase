@@ -262,24 +262,25 @@ $dayCount = $values['start_date'] && $values['end_date'] && !validate_trip_dates
                 <p class="planning-subtitle">Keep the ideas you like. Change their details or start with an empty itinerary.</p>
                 <div class="planning-trip-summary"><strong><?= plan_escape($values['name']) ?></strong><span><?= plan_escape($values['destination']) ?> · <?= $dayCount ?> <?= $dayCount === 1 ? 'day' : 'days' ?></span><span><?= plan_escape($values['start_date']) ?> → <?= plan_escape($values['end_date']) ?></span></div>
                 <?php if ($notice): ?><p class="planning-notice" role="status"><?= plan_escape($notice) ?> You can continue with an empty itinerary or go back to try again.</p><?php endif; ?>
-                <form method="post" action="/customer/trips/create.php" class="planning-form">
+                <form method="post" action="/customer/trips/create.php" class="planning-form" novalidate data-live-validate>
                     <?= csrf_field() ?><input type="hidden" name="draft_id" value="<?= plan_escape($draftId) ?>">
                     <?php if (!$ideas): ?><div class="planning-empty"><h3>A little space for your own discoveries.</h3><p>Create your trip now and add activities from the planner whenever you’re ready.</p></div><?php endif; ?>
                     <?php foreach ($ideas as $index => $idea): ?>
                         <article class="planning-idea">
                             <div class="planning-idea-top"><span class="eyebrow">AI activity idea <?= $index + 1 ?></span><label><input type="checkbox" name="ideas[<?= $index ?>][selected]" value="1" <?= !empty($idea['selected']) ? 'checked' : '' ?>> Include in my itinerary</label></div>
-                            <label for="idea-title-<?= $index ?>">Activity</label><input id="idea-title-<?= $index ?>" name="ideas[<?= $index ?>][title]" maxlength="150" value="<?= plan_escape($idea['title']) ?>">
+                            <label for="idea-title-<?= $index ?>">Activity</label><input id="idea-title-<?= $index ?>" name="ideas[<?= $index ?>][title]" maxlength="150" data-label="Activity" value="<?= plan_escape($idea['title']) ?>">
                             <div class="form-row">
-                                <div><label for="idea-date-<?= $index ?>">Day</label><input type="date" id="idea-date-<?= $index ?>" name="ideas[<?= $index ?>][date]" min="<?= plan_escape($values['start_date']) ?>" max="<?= plan_escape($values['end_date']) ?>" value="<?= plan_escape($idea['date']) ?>"></div>
-                                <div><label for="idea-location-<?= $index ?>">Place</label><input id="idea-location-<?= $index ?>" name="ideas[<?= $index ?>][location]" maxlength="150" value="<?= plan_escape($idea['location']) ?>"></div>
+                                <div><label for="idea-date-<?= $index ?>">Day</label><input type="date" id="idea-date-<?= $index ?>" name="ideas[<?= $index ?>][date]" min="<?= plan_escape($values['start_date']) ?>" max="<?= plan_escape($values['end_date']) ?>" data-label="Day" value="<?= plan_escape($idea['date']) ?>"></div>
+                                <div><label for="idea-location-<?= $index ?>">Place</label><input id="idea-location-<?= $index ?>" name="ideas[<?= $index ?>][location]" maxlength="150" data-label="Place" value="<?= plan_escape($idea['location']) ?>"></div>
                             </div>
-                            <label for="idea-notes-<?= $index ?>">Notes</label><textarea id="idea-notes-<?= $index ?>" name="ideas[<?= $index ?>][notes]" rows="2" maxlength="2000"><?= plan_escape($idea['notes']) ?></textarea>
+                            <label for="idea-notes-<?= $index ?>">Notes</label><textarea id="idea-notes-<?= $index ?>" name="ideas[<?= $index ?>][notes]" rows="2" maxlength="2000" data-label="Notes"><?= plan_escape($idea['notes']) ?></textarea>
                         </article>
                     <?php endforeach; ?>
                     <?php if ($ideas): ?><p class="planning-disclosure">AI ideas may contain inaccurate place information. Verify availability, travel times, and opening hours before visiting. Nothing is booked through this plan.</p><?php endif; ?>
                     <button class="planning-primary" name="action" value="create">Create my trip <span aria-hidden="true">→</span></button>
-                    <button class="planning-secondary" name="action" value="back" formnovalidate>← Edit trip details</button>
+                    <button class="planning-secondary" name="action" value="back" formnovalidate data-skip-validation>← Edit trip details</button>
                 </form>
+                <script src="/assets/js/form-validation.js" defer></script>
             <?php endif; ?>
         </section>
     </div>

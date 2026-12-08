@@ -73,10 +73,52 @@ const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   // Places
   await p.goto(`${BASE}/customer/trips/places.php?id=${T}`);
   await p.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true));
-  const psave = p.locator('form[action="/customer/trips/place_action.php"][data-live-validate] button[type=submit]');
+  const psave = p.locator('form[action="/customer/trips/place_action.php"]:has(#new-name) button[type=submit]');
   ok(await psave.isDisabled(), 'manual place disabled until name');
   await p.fill('#new-name', 'Kawasan Falls');
   ok(await psave.isEnabled(), 'manual place enabled with name');
+  await p.fill('#new-lat', '95');
+  ok((await p.locator('#new-lat-feedback').innerText()).includes('-90 to 90'), 'latitude out of range flagged');
+  await p.fill('#new-lat', '9.8');
+  ok((await p.locator('#new-lon-feedback').innerText()).includes('both latitude and longitude'), 'latitude without longitude flagged');
+  await p.fill('#new-lon', '123.4');
+  ok(await psave.isEnabled(), 'valid coordinates accepted');
+  await psave.click(); await p.waitForLoadState();
+  // Editing a saved place
+  await p.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true));
+  const placeId = sql(`SELECT id FROM trip_places WHERE trip_id=${T} LIMIT 1`);
+  await p.fill(`#lon-${placeId}`, '200');
+  ok((await p.locator(`#lon-${placeId}-feedback`).innerText()).includes('-180 to 180'), 'edit place flags bad longitude');
+  ok(await p.locator(`form:has(#lon-${placeId}) button[type=submit]`).isDisabled(), 'edit place save disabled while invalid');
+  // Search box (sent by the page's own script)
+  const searchBtn = p.locator('#place-search-form button[type=submit]');
+  if (await searchBtn.count()) {
+    await p.fill('#place-q', 'K');
+    ok(await searchBtn.isDisabled(), 'place search needs 2 characters');
+  }
+
+  // Comment box on an activity
+  await p.goto(`${BASE}/customer/trips/view.php?id=${T}`);
+  await p.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true));
+  const commentBtn = p.locator('form.comment-form button[type=submit]').first();
+  ok(await commentBtn.isDisabled(), 'comment button disabled when empty');
+  await p.locator('form.comment-form textarea').first().fill('Looks great');
+  ok(await commentBtn.isEnabled(), 'comment button enabled with text');
+
+  // Booking attachment: size and type checked before upload
+  sql(`INSERT INTO trip_references (trip_id, created_by, title, kind, status, visibility) VALUES (${T}, ${U}, 'Ferry ticket', 'transport', 'pending', 'members')`);
+  await p.goto(`${BASE}/customer/trips/references.php?id=${T}`);
+  await p.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true));
+  const fileInput = p.locator('input[type=file][name=document]').first();
+  if (await fileInput.count()) {
+    await fileInput.setInputFiles({ name: 'big.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(3 * 1024 * 1024, 1) });
+    const fid = await fileInput.getAttribute('id');
+    ok((await p.locator('#' + fid + '-feedback').innerText()).includes('too large'), 'oversized attachment flagged before upload');
+    await fileInput.setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hi') });
+    ok((await p.locator('#' + fid + '-feedback').innerText()).includes('PDF, JPEG or PNG'), 'wrong file type flagged');
+  } else {
+    ok(false, 'attachment form not found');
+  }
 
   ok(errors.length === 0, 'no page JS errors: ' + errors.join(' | '));
   console.log(results.join('\n')); await b.close();
