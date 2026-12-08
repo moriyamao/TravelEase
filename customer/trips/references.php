@@ -186,7 +186,7 @@ $renderFields = function () use ($e, $field, $editing): void {
                                     <a href="/customer/trips/document_download.php?id=<?= (int) $document['id'] ?>">Download <?= $e($document['original_name']) ?></a>
                                     <span><?= number_format($document['byte_size'] / 1024, 1) ?> KB</span>
                                     <?php if ($canEdit): ?>
-                                        <form method="post" action="/customer/trips/document_action.php" class="inline-form" onsubmit="return confirm('Remove this attachment?');">
+                                        <form method="post" action="/customer/trips/document_action.php" class="inline-form" onsubmit="return window.confirm('Remove this attachment?');">
                                             <?= csrf_field() ?>
                                             <input type="hidden" name="action" value="delete">
                                             <input type="hidden" name="trip_id" value="<?= (int) $tripId ?>">
@@ -215,7 +215,7 @@ $renderFields = function () use ($e, $field, $editing): void {
                                 <div class="reference-actions">
                                     <a href="/customer/trips/references.php?id=<?= (int) $tripId ?>&amp;edit=<?= (int) $r['id'] ?>#edit">Edit</a>
                                     <form method="post" action="/customer/trips/reference_action.php" class="inline-form"
-                                          onsubmit="return confirm('Delete this booking?');">
+                                          onsubmit="return window.confirm('Delete this booking?');">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="trip_id" value="<?= (int) $tripId ?>">
                                         <input type="hidden" name="action" value="delete">

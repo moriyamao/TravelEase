@@ -120,6 +120,37 @@ const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
     ok(false, 'attachment form not found');
   }
 
+  // Profile: a saved name that predates the rules is kept; a new name follows them
+  sql(`UPDATE users SET name='Fe 2nd' WHERE id=${U}`);
+  await p.goto(`${BASE}/profile.php`);
+  const profileSave = p.locator('form[action="/profile.php"] button[type=submit]');
+  ok(await profileSave.isEnabled(), 'saved name with a digit is still accepted');
+  await p.fill('#name', 'F');
+  ok((await p.locator('#name-feedback').innerText()).includes('at least 2') && await profileSave.isDisabled(), 'new too-short name flagged');
+  await p.fill('#name', 'Fe 2nd');
+  ok(await profileSave.isEnabled(), 'putting the saved name back is accepted');
+  await p.setInputFiles('#profile_picture', { name: 'big.png', mimeType: 'image/png', buffer: Buffer.alloc(3 * 1024 * 1024, 1) });
+  ok((await p.locator('#profile_picture-feedback').innerText()).includes('too large'), 'oversized picture flagged before upload');
+  await p.setInputFiles('#profile_picture', { name: 'doc.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF') });
+  ok((await p.locator('#profile_picture-feedback').innerText()).includes('JPG, PNG or WEBP'), 'wrong picture type flagged');
+  const nameCsrf = await p.locator('form[action="/profile.php"] input[name=csrf_token]').inputValue();
+  const badName = await p.request.post(`${BASE}/profile.php`, { multipart: { csrf_token: nameCsrf, name: 'X1' } });
+  ok((await badName.text()).includes('Full name can only use letters'), 'server applies sign-up rules to a changed name');
+
+  // Delete account: disabled until password and DELETE; cancelling the confirm leaves the form usable
+  await p.goto(`${BASE}/profile.php#delete-account`);
+  const delBtn = p.locator('form[action="/account/delete.php"] button[type=submit]');
+  ok(await delBtn.isDisabled(), 'delete disabled when empty');
+  await p.fill('#delete-password', 'pass1234'); await p.fill('#delete-confirm', 'delete');
+  ok((await p.locator('#delete-confirm-feedback').innerText()).includes('capital letters') && await delBtn.isDisabled(), 'lowercase delete flagged');
+  await p.fill('#delete-confirm', 'DELETE');
+  ok(await delBtn.isEnabled(), 'delete enabled when confirmed');
+  p.once('dialog', d => d.dismiss());
+  await delBtn.click();
+  await p.waitForTimeout(300);
+  ok(await delBtn.isEnabled() && (await delBtn.innerText()).includes('Delete my account'), 'cancelling the confirm does not lock the button');
+  ok(sql(`SELECT COUNT(*) FROM users WHERE id=${U}`) === '1', 'account still exists after cancel');
+
   ok(errors.length === 0, 'no page JS errors: ' + errors.join(' | '));
   console.log(results.join('\n')); await b.close();
 })().catch(e => { console.log(results.join('\n')); console.error(e); process.exit(1); });

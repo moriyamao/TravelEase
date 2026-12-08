@@ -169,7 +169,7 @@ $emailLabels = [
                                 <?php endif; ?>
                                 <?php if (!$acknowledged): ?>
                                     <form method="post" action="/customer/trips/reminder_action.php" class="inline-form"
-                                          onsubmit="return confirm('Cancel this reminder? It will not be sent.');">
+                                          onsubmit="return window.confirm('Cancel this reminder? It will not be sent.');">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="trip_id" value="<?= (int) $tripId ?>">
                                         <input type="hidden" name="action" value="cancel">
@@ -180,7 +180,7 @@ $emailLabels = [
                                 <?php endif; ?>
                                 <?php if ($canRetry): ?>
                                     <form method="post" action="/customer/trips/reminder_action.php" class="inline-form"
-                                          <?php if ($r['email_status'] === 'unknown'): ?>onsubmit="return confirm('The first email may still arrive late, so retrying can send a duplicate. Retry anyway?');"<?php endif; ?>>
+                                          <?php if ($r['email_status'] === 'unknown'): ?>onsubmit="return window.confirm('The first email may still arrive late, so retrying can send a duplicate. Retry anyway?');"<?php endif; ?>>
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="trip_id" value="<?= (int) $tripId ?>">
                                         <input type="hidden" name="action" value="retry_email">

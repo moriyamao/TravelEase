@@ -59,7 +59,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $name = trim($_POST['name'] ?? '');
 
-        if ($err = validate_display_name($name)) {
+        // The saved name is kept as it is (it may come from Google); a new
+        // name follows the sign-up rules: 2-60 letters, spaces, . ' -
+        require_once __DIR__ . '/includes/validation.php';
+        if ($err = ($name === $user['name'] ? validate_display_name($name) : validate_name($name))) {
             $errors[] = $err;
         }
 
@@ -169,18 +172,19 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
                 <?php endif; ?>
             </div>
 
-            <form method="post" action="/profile.php" enctype="multipart/form-data" novalidate>
+            <form method="post" action="/profile.php" enctype="multipart/form-data" novalidate data-live-validate>
                 <?= csrf_field() ?>
 
                 <label for="name">Name</label>
-                <input type="text" id="name" name="name" required maxlength="100"
+                <input type="text" id="name" name="name" required maxlength="<?= NAME_MAX_LENGTH ?>" minlength="<?= NAME_MIN_LENGTH ?>" data-rule="name" data-label="Full name"
+                       data-original="<?= htmlspecialchars($user['name'], ENT_QUOTES, 'UTF-8') ?>"
                        value="<?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?>">
 
                 <label>Email</label>
                 <p class="profile-email"><?= htmlspecialchars($user['email'], ENT_QUOTES, 'UTF-8') ?></p>
 
                 <label for="profile_picture">Profile picture (optional)</label>
-                <input type="file" id="profile_picture" name="profile_picture" accept="image/jpeg,image/png,image/webp">
+                <input type="file" id="profile_picture" name="profile_picture" accept="image/jpeg,image/png,image/webp" data-max-bytes="2097152" data-label="Profile picture" data-type-message="Choose a JPG, PNG or WEBP image.">
                 <p class="field-hint">JPG, PNG, or WEBP. Max 2MB.</p>
 
                 <button type="submit">Save Changes</button>
@@ -345,16 +349,16 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
                     <?php endforeach; ?>
                 </p>
             <?php else: ?>
-                <form method="post" action="/account/delete.php" onsubmit="return confirm('Permanently delete your TravelEase account? This cannot be undone.');">
+                <form method="post" action="/account/delete.php" novalidate data-live-validate onsubmit="return window.confirm('Permanently delete your TravelEase account? This cannot be undone.');">
                     <?= csrf_field() ?>
                     <?php if ((int) $user['has_password'] === 1): ?>
                         <label for="delete-password">Your password</label>
-                        <input type="password" id="delete-password" name="password" required autocomplete="current-password">
+                        <input type="password" id="delete-password" name="password" required autocomplete="current-password" data-label="Your password">
                     <?php else: ?>
                         <p>You sign in with Google. If you signed in more than 10 minutes ago, sign out and sign in again first.</p>
                     <?php endif; ?>
                     <label for="delete-confirm">Type DELETE to confirm</label>
-                    <input id="delete-confirm" name="confirm" required pattern="DELETE" autocomplete="off">
+                    <input id="delete-confirm" name="confirm" required pattern="DELETE" autocomplete="off" data-label="Confirmation" data-pattern-message="Type DELETE in capital letters.">
                     <button type="submit" class="btn-danger">Delete my account</button>
                 </form>
             <?php endif; ?>

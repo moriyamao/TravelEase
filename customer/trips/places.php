@@ -232,7 +232,7 @@ $categoryLabel = fn($c) => ITINERARY_CATEGORIES[$c ?? ''] ?? 'Uncategorized';
                                         </select>
                                         <button type="submit">Save changes</button>
                                     </form>
-                                    <form method="post" action="/customer/trips/place_action.php" onsubmit="return confirm('Remove this place? Linked activities keep their details.');">
+                                    <form method="post" action="/customer/trips/place_action.php" onsubmit="return window.confirm('Remove this place? Linked activities keep their details.');">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="trip_id" value="<?= (int) $tripId ?>">
                                         <input type="hidden" name="action" value="delete">
