@@ -17,6 +17,7 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -26,6 +27,7 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 SERVER_ID = 11272026
 PASSWORD = 'Local-Fixture-9'
 PDF = b'%PDF-1.4\nLocal test document only\n%%EOF\n'
@@ -194,9 +196,29 @@ def main():
         return proc
 
     mail_state = {'attempts': 0, 'status': 201}
-    chat_payloads = []
+    chat_payloads, plan_payloads, stored_objects = [], [], {}
+
     class Storage(http.server.BaseHTTPRequestHandler):
+        def _json(self, data, status=200):
+            body = json.dumps(data).encode()
+            self.send_response(status)
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_PUT(self):
+            self.do_POST()
+
+        def do_DELETE(self):
+            stored_objects.pop(self.path.rsplit('/', 1)[-1], None)
+            self._json({})
+
         def do_POST(self):
+            if self.path.startswith('/storage/v1/object/'):
+                # Private storage stub: keep uploaded bytes in memory.
+                stored_objects[self.path.rsplit('/', 1)[-1]] = self.rfile.read(int(self.headers['Content-Length']))
+                self._json({'Key': 'stored'})
+                return
             if self.path == '/mail':
                 self.rfile.read(int(self.headers['Content-Length']))
                 mail_state['attempts'] += 1
@@ -216,6 +238,7 @@ def main():
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            plan_payloads.append(payload)
             context = json.loads(payload['messages'][-1]['content'])
             activity = context['activities'][0]
             suggestion = {'budget': [], 'ideas': [], 'schedule': [{
@@ -228,11 +251,27 @@ def main():
             self.wfile.write(body)
 
         def do_GET(self):
-            key = self.path.rsplit('/', 1)[-1]
-            if self.path.startswith('/storage/v1/object/authenticated/travelease-documents/') and key in {str(i) * 64 for i in range(1, 5)}:
+            path = self.path.split('?', 1)[0]
+            key = path.rsplit('/', 1)[-1]
+            if path.startswith('/storage/v1/object/authenticated/travelease-documents/') and key in {str(i) * 64 for i in range(1, 5)}:
                 self.send_response(200)
                 self.end_headers()
                 self.wfile.write(PDF)
+            elif path.startswith('/storage/v1/object/authenticated/') and key in stored_objects:
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(stored_objects[key])
+            elif path.startswith('/storage/v1/bucket/'):
+                self._json({'id': key, 'public': False})
+            elif path in ('/v1/geocode/search', '/v2/places'):
+                # Geoapify stub; a query containing "stubfail" simulates a provider outage.
+                if 'stubfail' in self.path:
+                    self._json({'message': 'stub failure'}, 500)
+                else:
+                    self._json({'features': [{'properties': {'name': 'Stub Beach', 'formatted': 'Stub Beach, Cebu',
+                                                             'lat': 10.3157, 'lon': 123.8854, 'place_id': 'stub-1'}}]})
+            elif path == '/v1/routing':
+                self._json({'features': [{'properties': {'time': 1800, 'distance': 12000}}]})
             else:
                 self.send_error(404)
 
@@ -308,6 +347,9 @@ echo 'OK';
         check('migration upgrades existing activity with version one',
               sql('SELECT version FROM itinerary_items WHERE id=1') == '1')
         servers = {}
+        # The production image ships PHP's fileinfo extension (used to check uploads);
+        # load it for the local test servers when this PHP build leaves it off.
+        php_ext = [] if 'fileinfo' in run([args.php, '-m'], env=env).stdout.decode().lower() else ['-d', 'extension=fileinfo']
         for label, root in [('main', baseline), ('ux', candidate)]:
             sessions = work / ('sessions-' + label)
             sessions.mkdir()
@@ -319,9 +361,12 @@ echo 'OK';
                            GROQ_API_URL=f'http://127.0.0.1:{storage.server_port}',
                            APP_URL='http://localhost:8000', BREVO_API_KEY='local-test-only',
                            MAIL_FROM_EMAIL='sender@example.test',
-                           BREVO_API_URL=f'http://127.0.0.1:{storage.server_port}/mail')
+                           BREVO_API_URL=f'http://127.0.0.1:{storage.server_port}/mail',
+                           GEOAPIFY_API_KEY='local-test-only', GEOAPIFY_API_URL=f'http://127.0.0.1:{storage.server_port}',
+                           REMINDER_JOB_SECRET='local-reminder-secret-0123456789abcdef',
+                           GOOGLE_CLIENT_ID='local-test-client.apps.googleusercontent.com')
             http_port = port()
-            launch([args.php, '-d', f'session.save_path="{sessions.as_posix()}"', '-S',
+            launch([args.php, *php_ext, '-d', f'session.save_path="{sessions.as_posix()}"', '-S',
                     f'127.0.0.1:{http_port}', '-t', root], label, app_env)
             base = f'http://127.0.0.1:{http_port}'
             for attempt in range(100):
@@ -390,7 +435,7 @@ echo 'OK';
         # A second process is required for overlapping PHP requests on Windows.
         peer_port = port()
         peer_env = dict(app_env, CLIENT_IP_SOURCE='header:X-Test-IP')
-        launch([args.php, '-d', f'session.save_path="{(work / "sessions-ux").as_posix()}"',
+        launch([args.php, *php_ext, '-d', f'session.save_path="{(work / "sessions-ux").as_posix()}"',
                 '-S', f'127.0.0.1:{peer_port}', '-t', candidate], 'ux-peer', peer_env)
         peer_base = f'http://127.0.0.1:{peer_port}'
         for attempt in range(100):
@@ -757,6 +802,12 @@ echo 'OK';
             status, _, body = chat_request('owner', message=question)
             check('how-to retains general support ' + question, status == 200 and len(chat_payloads) == calls + 1
                   and b'Saved trip status' not in body)
+        # FR/NFR acceptance: every requirement the audit marks Pass, driven through the real pages.
+        import fr_acceptance
+        fr_acceptance.run({'base': base, 'Client': Client, 'sql': sql, 'check': check, 'password': PASSWORD, 'pw_hash': pw,
+                           'google_client_id': 'local-test-client.apps.googleusercontent.com',
+                           'reminder_secret': 'local-reminder-secret-0123456789abcdef',
+                           'plan_payloads': lambda: list(plan_payloads)})
         # Session hardening: strict session IDs, new CSRF token at sign-in,
         # 30-minute idle timeout, and background polls that are not activity.
         session_dir = work / 'sessions-ux'
