@@ -898,7 +898,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="trip_id" value="<?= (int) $trip['id'] ?>">
                                 <label for="invite-email">Existing customer email</label>
-                                <input id="invite-email" type="email" name="email" required maxlength="254" data-label="Email">
+                                <input id="invite-email" type="email" name="email" required maxlength="254" data-email-typo data-label="Email">
                                 <label for="invite-role">Trip role</label>
                                 <select id="invite-role" name="role">
                                     <option value="editor">Editor</option>

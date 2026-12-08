@@ -197,7 +197,7 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
             <form method="post" action="/account/email.php" novalidate data-live-validate data-sequential>
                 <?= csrf_field() ?>
                 <label for="new_email">New email</label>
-                <input type="email" id="new_email" name="new_email" required maxlength="254" autocomplete="email" data-label="New email"
+                <input type="email" id="new_email" name="new_email" required maxlength="254" autocomplete="email" data-email-typo data-label="New email"
                        data-hint="We'll send a confirmation link to this address. Your email changes only after you open it.">
                 <?php if ((int) $user['has_password'] === 1): ?>
                     <label for="email_current_password">Current password</label>

@@ -52,6 +52,15 @@ const mails = () => fs.readFileSync(MAIL, 'utf8').trim().split('\n').filter(Bool
   ok(await page.locator('#password').isDisabled(), 'password locked until email valid');
   await page.fill('#email', 'juan@');
   ok((await page.locator('#email-feedback').innerText()).includes('valid email'), 'email format error');
+  // A live sign-up went to "gmail.con": the form now catches provider typos.
+  await page.fill('#email', 'juan@gmail.con');
+  ok((await page.locator('#email-feedback').innerText()).includes('Did you mean juan@gmail.com?'), 'email typo hint shown');
+  ok(await page.locator('#password').isDisabled(), 'typo blocks the next field');
+  await page.click('#email-feedback .field-fix');
+  ok((await page.inputValue('#email')) === 'juan@gmail.com', 'one tap fixes the typo');
+  const typoCsrf = await page.locator('input[name=csrf_token]').first().inputValue();
+  const typoPost = await page.request.post(BASE + '/auth/register.php', { form: { csrf_token: typoCsrf, name: 'Juan Dela Cruz', email: 'juan@gmail.con', password: 'abcdefg1', confirm_password: 'abcdefg1' } });
+  ok((await typoPost.text()).includes('Did you mean juan@gmail.com?'), 'server also refuses gmail.con');
   await page.fill('#email', 'juan@example.com');
   await page.fill('#password', 'abcdefgh');
   ok((await page.locator('#password-feedback').innerText()).includes('letter and one number'), 'password strength error');
@@ -65,8 +74,14 @@ const mails = () => fs.readFileSync(MAIL, 'utf8').trim().split('\n').filter(Bool
   ok(await create.isEnabled(), 'create enabled when all valid');
   ok(await page.locator('.auth-agreement').isVisible(), 'terms agreement shown once form complete');
   await page.screenshot({ path: SHOTS + '/register-valid.png' });
-  await create.click();
-  await page.waitForLoadState();
+  // Tapping again while the email is being sent must not submit twice.
+  let registerPosts = 0;
+  const countPosts = r => { if (r.method() === 'POST' && r.url().endsWith('/auth/register.php')) registerPosts++; };
+  page.on('request', countPosts);
+  await create.dblclick();
+  await page.waitForURL(/check_email=1/);
+  page.off('request', countPosts);
+  ok(registerPosts === 1, 'double tap on Create account sends one request: ' + registerPosts);
   ok(page.url().includes('check_email=1'), 'redirected to check-email screen');
   ok((await page.locator('h1').innerText()) === 'Check your email', 'check email heading');
   ok(await page.locator('text=juan@example.com').count() > 0, 'check email shows address');
