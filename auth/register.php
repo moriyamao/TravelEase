@@ -160,7 +160,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                    value="<?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?>">
 
             <label for="email">Email</label>
-            <input type="email" id="email" name="email" required maxlength="254" autocomplete="email"
+            <input type="email" id="email" name="email" required maxlength="254" autocomplete="email" data-email-typo
                    data-label="Email" data-hint="We'll send a verification link here."
                    value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>">
 

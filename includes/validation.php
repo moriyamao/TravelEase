@@ -56,6 +56,44 @@ function validate_email_format(string $email): ?string
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         return 'Please enter a valid email address.';
     }
+    if ($suggestion = email_typo_suggestion($email)) {
+        return 'Check your email address. Did you mean ' . $suggestion . '?';
+    }
+    return null;
+}
+
+/**
+ * Common misspellings of big email providers (a live sign-up went to
+ * "gmail.con", a real domain that is not Gmail). Returns the corrected
+ * address, or null. The sign-up form shows the same hint live
+ * (assets/js/form-validation.js, data-email-typo).
+ */
+const EMAIL_DOMAIN_TYPOS = [
+    'gmail.co' => 'gmail.com', 'gmail.cm' => 'gmail.com', 'gmail.om' => 'gmail.com', 'gmail.comm' => 'gmail.com',
+    'gmial.com' => 'gmail.com', 'gmai.com' => 'gmail.com', 'gamil.com' => 'gmail.com', 'gmal.com' => 'gmail.com',
+    'gmaill.com' => 'gmail.com', 'gnail.com' => 'gmail.com', 'gmali.com' => 'gmail.com', 'gimail.com' => 'gmail.com',
+    'yaho.com' => 'yahoo.com', 'yahooo.com' => 'yahoo.com', 'yahoo.cm' => 'yahoo.com',
+    'hotmial.com' => 'hotmail.com', 'hotmal.com' => 'hotmail.com', 'hotmail.co' => 'hotmail.com', 'hotmai.com' => 'hotmail.com',
+    'outlok.com' => 'outlook.com', 'outllok.com' => 'outlook.com', 'outlook.co' => 'outlook.com',
+    'iclod.com' => 'icloud.com', 'icoud.com' => 'icloud.com', 'icloud.co' => 'icloud.com',
+];
+
+function email_typo_suggestion(string $email): ?string
+{
+    $at = strrpos($email, '@');
+    if ($at === false) {
+        return null;
+    }
+    $local = substr($email, 0, $at);
+    $domain = strtolower(substr($email, $at + 1));
+    if (isset(EMAIL_DOMAIN_TYPOS[$domain])) {
+        return $local . '@' . EMAIL_DOMAIN_TYPOS[$domain];
+    }
+    // ".con", ".cmo", ".ocm" and ".comm" are not real endings; ".com" was meant.
+    if (preg_match('/^(.+)\.(con|cmo|ocm|comm|vom|xom)$/', $domain, $m)) {
+        $fixed = $m[1] . '.com';
+        return $local . '@' . (EMAIL_DOMAIN_TYPOS[$fixed] ?? $fixed);
+    }
     return null;
 }
 

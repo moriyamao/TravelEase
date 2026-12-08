@@ -28,6 +28,27 @@
     var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     var NAME = /^[\p{L}\p{M}][\p{L}\p{M} .'\-]*$/u;
     var MONEY = /^\d{1,8}(\.\d{1,2})?$/;
+    // Keep in step with EMAIL_DOMAIN_TYPOS in includes/validation.php.
+    var EMAIL_TYPOS = {
+        'gmail.co': 'gmail.com', 'gmail.cm': 'gmail.com', 'gmail.om': 'gmail.com', 'gmail.comm': 'gmail.com',
+        'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gmal.com': 'gmail.com',
+        'gmaill.com': 'gmail.com', 'gnail.com': 'gmail.com', 'gmali.com': 'gmail.com', 'gimail.com': 'gmail.com',
+        'yaho.com': 'yahoo.com', 'yahooo.com': 'yahoo.com', 'yahoo.cm': 'yahoo.com',
+        'hotmial.com': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'hotmail.co': 'hotmail.com', 'hotmai.com': 'hotmail.com',
+        'outlok.com': 'outlook.com', 'outllok.com': 'outlook.com', 'outlook.co': 'outlook.com',
+        'iclod.com': 'icloud.com', 'icoud.com': 'icloud.com', 'icloud.co': 'icloud.com'
+    };
+
+    /** "name@gmail.con" -> "name@gmail.com"; null when the address looks fine. */
+    function emailSuggestion(value) {
+        var at = value.lastIndexOf('@');
+        if (at < 1) return null;
+        var local = value.slice(0, at), domain = value.slice(at + 1).toLowerCase();
+        if (EMAIL_TYPOS[domain]) return local + '@' + EMAIL_TYPOS[domain];
+        var m = domain.match(/^(.+)\.(con|cmo|ocm|comm|vom|xom)$/);
+        if (m) { var fixed = m[1] + '.com'; return local + '@' + (EMAIL_TYPOS[fixed] || fixed); }
+        return null;
+    }
 
     function byteLength(value) {
         return new TextEncoder().encode(value).length;
@@ -79,6 +100,10 @@
         if (max && length > max) return label + ' must be ' + max + ' characters or fewer.';
 
         if (type === 'email' && !EMAIL.test(value)) return 'Enter a valid email address, like name@example.com.';
+        if (type === 'email' && field.hasAttribute('data-email-typo')) {
+            var suggestion = emailSuggestion(value);
+            if (suggestion) return 'Did you mean ' + suggestion + '?';
+        }
 
         if (rule === 'name') {
             if (!NAME.test(value)) return label + ' can only use letters, spaces, periods, apostrophes and hyphens.';
@@ -158,10 +183,29 @@
         field.classList.toggle('is-valid', touched && error === '' && field.value.trim() !== '');
         if (showError) {
             field.setAttribute('aria-invalid', 'true');
+            var fix = field.type === 'email' && field.hasAttribute('data-email-typo') ? emailSuggestion(field.value.trim()) : null;
+            // Same message as already shown: leave it, so a "Use …" button
+            // being pressed or focused is not replaced mid-click.
+            if (el.dataset.shown === error + '|' + fix) return;
+            el.dataset.shown = error + '|' + fix;
             el.textContent = error;
             el.className = 'field-feedback field-error';
+            if (fix) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'field-fix';
+                btn.textContent = 'Use ' + fix;
+                btn.addEventListener('click', function () {
+                    field.value = fix;
+                    field.dispatchEvent(new Event('input', { bubbles: true }));
+                    field.focus();
+                });
+                el.appendChild(document.createTextNode(' '));
+                el.appendChild(btn);
+            }
         } else {
             field.removeAttribute('aria-invalid');
+            delete el.dataset.shown;
             el.textContent = field.dataset.hint || '';
             el.className = 'field-feedback' + (field.dataset.hint ? ' field-hint-text' : '');
         }

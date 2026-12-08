@@ -56,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <form method="post" action="/auth/forgot_password.php" novalidate data-live-validate>
             <?= csrf_field() ?>
             <label for="email">Email</label>
-            <input type="email" id="email" name="email" required maxlength="254" autocomplete="email" data-label="Email"
+            <input type="email" id="email" name="email" required maxlength="254" autocomplete="email" data-label="Email" data-email-typo
                    value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>">
             <button type="submit"><?= $message ? 'Send the link again' : 'Send reset link' ?></button>
         </form>
