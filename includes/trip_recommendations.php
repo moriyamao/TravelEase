@@ -1,5 +1,31 @@
 <?php
 /**
+ * Limit AI idea requests per account, counted in the database so a new
+ * session does not reset it: one every 30 seconds and 20 an hour. Returns 0
+ * when allowed, otherwise the seconds to wait. Fails closed.
+ */
+function reserve_trip_recommendation(PDO $pdo, int $userId): int
+{
+    require_once __DIR__ . '/rate_limit.php';
+    try {
+        $burstKey = rate_limit_key('trip_ideas_burst', (string) $userId);
+        $burstWait = rate_limit_reserve($pdo, $burstKey, 1, 30, $burstWindow);
+        if ($burstWait > 0) {
+            return $burstWait;
+        }
+        $hourWait = rate_limit_reserve($pdo, rate_limit_key('trip_ideas_hour', (string) $userId), 20, 3600);
+        if ($hourWait > 0) {
+            rate_limit_refund($pdo, $burstKey, $burstWindow);   // refused, so not counted
+            return $hourWait;
+        }
+        return 0;
+    } catch (PDOException $e) {
+        error_log('TravelEase: trip idea limit unavailable (code ' . (int) ($e->errorInfo[1] ?? 0) . ').');
+        return 30;
+    }
+}
+
+/**
  * Generate reviewable itinerary ideas for an owned trip.
  */
 function trip_recommendations(array $trip, string $interests, string $pace): array

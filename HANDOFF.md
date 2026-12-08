@@ -74,8 +74,8 @@ As of December 4, 2026 the live database has every migration through 032.
 
 ## Tests
 
-- **CI:** `.github/workflows/tests.yml` runs a PHP syntax check and five
-  Playwright suites (153 checks) on every pull request, against MySQL 8.4
+- **CI:** `.github/workflows/tests.yml` runs a PHP syntax check and seven
+  Playwright suites on every pull request, against MySQL 8.4
   with fake mail and storage servers. A red ✗ on a PR means don't merge.
 - **Locally:** see `tests/e2e/README.md`. `run.sh` drops and recreates the
   `travelease` database, so use a disposable one.
