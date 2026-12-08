@@ -71,10 +71,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $step = 'review';
             $ideas = [];
             if ($action === 'recommend') {
-                if (($_SESSION['last_trip_recommendation_at'] ?? 0) > time() - 30) {
-                    $notice = 'Please wait 30 seconds between requests. You can still create your trip below.';
+                $ideaWait = reserve_trip_recommendation(get_db_connection(), (int) current_user_id());
+                if ($ideaWait > 0) {
+                    $notice = 'Please wait ' . ($ideaWait > 60 ? 'a few minutes' : $ideaWait . ' seconds')
+                        . ' before asking for more ideas. You can still create your trip below.';
                 } else {
-                    $_SESSION['last_trip_recommendation_at'] = time();
                     $result = trip_recommendations($values, $values['interests'], $values['pace']);
                     $ideas = $result['ideas'];
                     $notice = $result['error'];

@@ -145,6 +145,28 @@ const mails = () => fs.readFileSync(MAIL, 'utf8').trim().split('\n').filter(Bool
   ok(await save.isDisabled() && (await page.locator('#name-feedback').innerText()).includes('required'), 'edit shows required error live');
   ok(await page.locator('#destination').isDisabled(), 'edit locks later fields while name empty');
 
+  // Stale edits: a second tab cannot silently overwrite newer saved details.
+  const editUrl = BASE + '/customer/trips/edit.php?id=' + tripId;
+  const saveSel = 'form[action^="/customer/trips/edit.php"] button[type=submit]';
+  const notesNow = () => sql(`SELECT notes FROM trips WHERE id=${tripId}`);
+  const tabA = await page.context().newPage(); const tabB = await page.context().newPage();
+  await tabA.goto(editUrl); await tabB.goto(editUrl);
+  await tabA.fill('#notes', 'Saved from tab A'); await tabA.locator(saveSel).click(); await tabA.waitForLoadState();
+  ok(notesNow() === 'Saved from tab A', 'first tab saves its change');
+  await tabB.fill('#notes', 'Typed in tab B');
+  const [stale] = await Promise.all([
+    tabB.waitForResponse(r => r.url().includes('/customer/trips/edit.php') && r.request().method() === 'POST'),
+    tabB.locator(saveSel).click(),
+  ]);
+  await tabB.waitForLoadState();
+  ok(stale.status() === 409, 'stale tab save returns 409');
+  ok((await tabB.locator('.form-errors').innerText()).includes('changed after you opened it'), 'stale tab explains the conflict');
+  ok(notesNow() === 'Saved from tab A', 'newer saved details are kept');
+  ok((await tabB.locator('#notes').inputValue()) === 'Typed in tab B', 'typed work stays in the stale tab');
+  await tabB.locator(saveSel).click(); await tabB.waitForLoadState();
+  ok(notesNow() === 'Typed in tab B', 'an explicit second save replaces the details');
+  await tabA.close(); await tabB.close();
+
   // Mobile landing
   const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   const mp = await mctx.newPage();

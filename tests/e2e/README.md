@@ -1,9 +1,12 @@
 # End-to-end browser tests
 
-Six Playwright suites cover the main flows: sign-up/sign-in and trip forms
+Eight Playwright suites cover the main flows: sign-up/sign-in and trip forms
 (`signup_trip`), password reset and email change (`account_security`),
 packing/exports/copy/weather/currency/demo (`trip_extras`), live validation on
-the trip forms (`forms`) profile pictures in private storage (`avatar`), and sign-in history, the funnel counts, admin insights and onboarding (`insights`).
+the trip forms (`forms`), profile pictures in private storage (`avatar`),
+abuse limits and support-reply rules (`limits`), every main page at 360,
+768 and 1280 px without sideways scrolling (`responsive`), and sign-in
+history, the funnel counts, admin insights and onboarding (`insights`).
 
 They run automatically in GitHub Actions (`.github/workflows/tests.yml`) on
 every pull request and push to `main`, against MySQL 8.4 and fake mail and
