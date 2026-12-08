@@ -170,17 +170,31 @@ $escalations = $stmt->fetchAll();
             if (!message) return false;
 
             input.disabled = true;
+            let problem = '';
             try {
-                await fetch('/staff/send_escalation_message.php', {
+                const res = await fetch('/staff/send_escalation_message.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ escalation_id: escalationId, message: message, csrf_token: csrfToken }),
                 });
-                input.value = '';
-                await loadMessages(escalationId);
+                if (res.ok) {
+                    input.value = '';
+                    await loadMessages(escalationId);
+                } else {
+                    const data = await res.json().catch(() => ({}));
+                    problem = data.error || 'The reply was not sent. Please try again.';
+                }
+            } catch (err) {
+                problem = 'The reply was not sent. Check your connection and try again.';
             } finally {
                 input.disabled = false;
                 input.focus();
+            }
+            if (problem) {
+                // Keep the typed reply and show why it was not sent.
+                input.setCustomValidity(problem);
+                input.reportValidity();
+                input.addEventListener('input', () => input.setCustomValidity(''), { once: true });
             }
             return false;
         }

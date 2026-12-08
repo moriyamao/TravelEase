@@ -56,16 +56,15 @@ $recommendationError = null;
 $interests = '';
 $pace = 'balanced';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'recommend' && $canEditItinerary) {
-    $interests = trim((string) ($_POST['interests'] ?? ''));
-    $pace = (string) ($_POST['pace'] ?? 'balanced');
+    $interests = is_string($_POST['interests'] ?? null) ? trim($_POST['interests']) : '';
+    $pace = is_string($_POST['pace'] ?? null) ? $_POST['pace'] : 'balanced';
     if (!csrf_verify($_POST['csrf_token'] ?? null)) {
         $recommendationError = 'Your session expired. Reload the page and try again.';
     } elseif (mb_strlen($interests) > 120 || !in_array($pace, ['relaxed', 'balanced', 'packed'], true)) {
         $recommendationError = 'Please enter up to 120 characters of interests and choose a valid pace.';
-    } elseif (($_SESSION['last_trip_recommendation_at'] ?? 0) > time() - 30) {
+    } elseif (reserve_trip_recommendation($pdo, (int) current_user_id()) > 0) {
         $recommendationError = 'Please wait a moment before requesting more ideas.';
     } else {
-        $_SESSION['last_trip_recommendation_at'] = time();
         $result = trip_recommendations($trip, $interests, $pace);
         $recommendations = $result['ideas'];
         $recommendationError = $result['error'];

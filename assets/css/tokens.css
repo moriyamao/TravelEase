@@ -36,7 +36,7 @@ a { color: var(--stamp-dark); }
 
 label { display: block; margin: 1.15rem 0 0.42rem; color: var(--ink); font-size: 0.84rem; font-weight: 700; }
 input, select, textarea { width: 100%; padding: 0.75rem 0.85rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-white); color: var(--ink); font: inherit; transition: border-color .16s, box-shadow .16s; }
-input::placeholder, textarea::placeholder { color: #a3a197; }
+input::placeholder, textarea::placeholder { color: #6f6d64; } /* 5.1:1 on input backgrounds (WCAG AA) */
 input:focus, select:focus, textarea:focus { outline: 0; border-color: var(--stamp); box-shadow: 0 0 0 3px rgba(189, 77, 40, .14); }
 textarea { resize: vertical; }
 button, .btn-primary { font-family: inherit; font-weight: 700; cursor: pointer; }
