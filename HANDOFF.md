@@ -38,7 +38,7 @@ its tools.
 | `includes/` | All shared logic: auth/session guards, CSRF, validation, trip permissions, storage, mail, AI, rate limits; `partials/` holds shared markup |
 | `config/` | `.env` loading and the PDO connection (UTC, sql_mode fix for Aiven) |
 | `jobs/` | Secret-protected endpoints run from GitHub Actions: reminders, document cleanup, database migrations |
-| `database/` | `schema.sql` (fresh installs) and numbered migrations 002–032 |
+| `database/` | `schema.sql` (fresh installs) and numbered migrations 002–033 |
 | `assets/` | CSS (`tokens.css` design tokens, `app.css` shared layer, per-area files) and JS (`form-validation.js` live validation, `trip-extras.js` weather/currency) |
 | `tests/` | `e2e/` browser suites that run in CI; older Windows/XAMPP baseline scripts |
 
@@ -51,7 +51,7 @@ its tools.
 | Files | Supabase Storage, private bucket `travelease-documents` | Trip documents and profile pictures. Render's disk is wiped on every deploy, so nothing may be stored there. |
 | Email | Brevo HTTPS API | Verification, password reset, email change, reminders. Render blocks SMTP. |
 | Scheduled work | GitHub Actions | `reminders.yml` (every ~5 min), `migrate.yml` (manual), `tests.yml` (every PR and push to `main`). Jobs authenticate with the `REMINDER_JOB_SECRET` repository secret, which must match Render's. |
-| Browser-side services | Google Identity, Groq (via server), Geoapify (via server), OpenStreetMap/Leaflet, Open-Meteo, Frankfurter, ExchangeRate-API, EmailJS | Each is listed on `public/information.php`. |
+| Other services | Google Identity, Groq (via server), Geoapify (via server), ipapi.co (via server, sign-in locations), OpenStreetMap/Leaflet, Open-Meteo, Frankfurter, ExchangeRate-API, EmailJS | Each is listed on `public/information.php`. |
 
 Settings live in Render's Environment tab and in `.env` locally (copy
 `.env.example`; `.env` is never committed or exported).
@@ -74,7 +74,7 @@ As of December 4, 2026 the live database has every migration through 032.
 
 ## Tests
 
-- **CI:** `.github/workflows/tests.yml` runs a PHP syntax check and seven
+- **CI:** `.github/workflows/tests.yml` runs a PHP syntax check and eight
   Playwright suites on every pull request, against MySQL 8.4
   with fake mail and storage servers. A red ✗ on a PR means don't merge.
 - **Locally:** see `tests/e2e/README.md`. `run.sh` drops and recreates the
@@ -96,6 +96,7 @@ As of December 4, 2026 the live database has every migration through 032.
   client; Google accounts are never auto-linked to a password account by email
   (linking needs the password). A password change or reset signs out every
   other session (credential fingerprint checked on each request).
+- **IP addresses** are personal data. Sign-in history stores them for 90 days, labelled "reported" when they come from Render's `X-Forwarded-For` (unverifiable), and they are never used for blocking; per-IP limits use only `client_ip()`. Locations are city level, looked up on view and cached 30 days. The funnel stores counts only.
 - **No enumeration:** sign-up, resend verification and forgot password show
   the same message whether or not an account exists.
 - **Links in emails** (verification, reset, email change) are single-use,

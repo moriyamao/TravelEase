@@ -7,6 +7,7 @@ require_once __DIR__ . '/../../includes/trip_validation.php';
 require_once __DIR__ . '/../../includes/itinerary_validation.php';
 require_once __DIR__ . '/../../includes/trip_recommendations.php';
 require_once __DIR__ . '/../../includes/trip_activity.php';
+require_once __DIR__ . '/../../includes/funnel.php';
 
 require_role(['customer']);
 
@@ -160,6 +161,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         }
                     }
                     $pdo->commit();
+                    $stmt = $pdo->prepare('SELECT COUNT(*) FROM trips WHERE user_id = :user_id');
+                    $stmt->execute(['user_id' => current_user_id()]);
+                    if ((int) $stmt->fetchColumn() === 1) {
+                        record_funnel_event($pdo, 'first_trip');
+                    }
                     unset($_SESSION['trip_planning_drafts'][$draftId]);
                     header('Location: /customer/trips/view.php?id=' . $tripId);
                     exit;
