@@ -532,7 +532,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                                                 </form>
                                                             <?php endif; ?>
                                                             <form method="post" action="/customer/trips/delete_itinerary.php"
-                                                                  onsubmit="return confirm('Delete this item?');">
+                                                                  onsubmit="return window.confirm('Delete this item?');">
                                                                 <?= csrf_field() ?>
                                                                 <input type="hidden" name="id" value="<?= $itemId ?>">
                                                                 <button type="submit" class="btn-quiet-danger btn-sm">Delete<span class="sr-only"> <?= $h($item['title']) ?></span></button>
@@ -865,7 +865,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                             <div class="member-manage-actions">
                                                 <?php if ($member['system_role'] === 'customer'): ?>
                                                     <form method="post" action="/customer/trips/member_action.php"
-                                                          onsubmit="return confirm('Make this member the owner? You will become an editor.');">
+                                                          onsubmit="return window.confirm('Make this member the owner? You will become an editor.');">
                                                         <?= csrf_field() ?>
                                                         <input type="hidden" name="trip_id" value="<?= (int) $trip['id'] ?>">
                                                         <input type="hidden" name="member_id" value="<?= (int) $member['id'] ?>">
@@ -874,7 +874,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                                     </form>
                                                 <?php endif; ?>
                                                 <form method="post" action="/customer/trips/member_action.php"
-                                                      onsubmit="return confirm('Remove this member? Their access ends immediately.');">
+                                                      onsubmit="return window.confirm('Remove this member? Their access ends immediately.');">
                                                     <?= csrf_field() ?>
                                                     <input type="hidden" name="trip_id" value="<?= (int) $trip['id'] ?>">
                                                     <input type="hidden" name="member_id" value="<?= (int) $member['id'] ?>">
@@ -933,7 +933,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
 
                     <?php if ($tripRole !== 'owner'): ?>
                         <form method="post" action="/customer/trips/member_action.php" class="leave-form"
-                              onsubmit="return confirm('Leave this trip? The trip and other members are not affected.');">
+                              onsubmit="return window.confirm('Leave this trip? The trip and other members are not affected.');">
                             <?= csrf_field() ?>
                             <input type="hidden" name="trip_id" value="<?= (int) $trip['id'] ?>">
                             <input type="hidden" name="action" value="leave">
@@ -978,7 +978,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                             </form>
                         </div>
                         <p class="card-note">Archiving files the trip away without deleting it. Deleting removes the trip for everyone and cannot be undone.</p>
-                        <form method="post" action="/customer/trips/delete.php" onsubmit="return confirm('Delete this trip? This cannot be undone.');">
+                        <form method="post" action="/customer/trips/delete.php" onsubmit="return window.confirm('Delete this trip? This cannot be undone.');">
                             <?= csrf_field() ?>
                             <input type="hidden" name="id" value="<?= (int) $trip['id'] ?>">
                             <button type="submit" class="btn-quiet-danger btn-sm">Delete trip</button>

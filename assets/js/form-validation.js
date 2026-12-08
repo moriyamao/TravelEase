@@ -12,6 +12,8 @@
  *   data-pair="other-field-id"     both filled or both empty (coordinates)
  *   type="file" + data-max-bytes   size and accept="" types of the chosen file
  *   form data-no-lock              the page's own script submits it (no "Sending…" lock)
+ *   data-original="saved value"    the saved value is always accepted (rules apply to changes)
+ *   data-type-message="…"          message for a file of the wrong type
  *   data-label="Trip name"         name used in messages (defaults to the <label>)
  *   pattern="..."                  checked against the whole value; message from
  *                                  data-pattern-message
@@ -93,7 +95,7 @@
             var maxBytes = parseInt(field.dataset.maxBytes || '0', 10);
             if (maxBytes && file.size > maxBytes) return 'That file is too large. The limit is ' + Math.round(maxBytes / 1048576 * 10) / 10 + ' MB.';
             var accept = (field.getAttribute('accept') || '').split(',').map(function (a) { return a.trim(); }).filter(Boolean);
-            if (accept.length && accept.indexOf(file.type) === -1) return 'Choose a PDF, JPEG or PNG file.';
+            if (accept.length && accept.indexOf(file.type) === -1) return field.dataset.typeMessage || 'Choose a PDF, JPEG or PNG file.';
             return '';
         }
 
@@ -101,6 +103,9 @@
         var value = field.tagName === 'TEXTAREA' || type === 'password' ? raw : raw.trim();
         var label = labelFor(field);
         var rule = field.dataset.rule || '';
+
+        // A value already saved (e.g. a name from Google) is not re-judged by newer rules.
+        if (field.dataset.original !== undefined && value !== '' && value === field.dataset.original.trim()) return '';
 
         if (value === '' && field.dataset.pair) {
             var partner = document.getElementById(field.dataset.pair);
@@ -318,7 +323,7 @@
             // A "go back" button (formnovalidate / data-skip-validation) never waits for valid input.
             var by = event.submitter;
             if (by && (by.hasAttribute('formnovalidate') || by.hasAttribute('data-skip-validation'))) {
-                if (!form.hasAttribute('data-no-lock')) lockWhileSending(form, by);
+                if (!form.hasAttribute('data-no-lock')) lockWhileSending(form, by, event);
                 return;
             }
             checked.forEach(function (f) { touched.add(f); });
@@ -328,7 +333,7 @@
                 if (first) first.focus();
                 return;
             }
-            if (!form.hasAttribute('data-no-lock')) lockWhileSending(form, event.submitter);
+            if (!form.hasAttribute('data-no-lock')) lockWhileSending(form, event.submitter, event);
         });
 
         // Browsers may autofill after load without firing input events.
@@ -342,7 +347,8 @@
      * two or three times. The pressed button's name/value is kept in a
      * hidden field, because a disabled button is not submitted.
      */
-    function lockWhileSending(form, submitter) {
+    function lockWhileSending(form, submitter, event) {
+        if (event && event.defaultPrevented) return;   // e.g. "Are you sure?" was cancelled
         if (form.dataset.sending === '1') return;
         form.dataset.sending = '1';
         if (submitter && submitter.name) {
@@ -379,7 +385,7 @@
         document.querySelectorAll('form[data-live-validate]').forEach(setup);
         // Plain forms (for example "Resend verification email") opt in with data-submit-once.
         document.querySelectorAll('form[data-submit-once]:not([data-live-validate])').forEach(function (form) {
-            form.addEventListener('submit', function (event) { lockWhileSending(form, event.submitter); });
+            form.addEventListener('submit', function (event) { lockWhileSending(form, event.submitter, event); });
         });
     }
 

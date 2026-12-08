@@ -309,7 +309,7 @@ $safeReceipt = fn($url) => is_string($url) && preg_match('#^https://[^\s]+$#i', 
                                     <p class="expense-note">This expense can't be deleted because someone has settled their share. Reopen those shares first.</p>
                                 <?php else: ?>
                                     <form method="post" action="/customer/trips/expense_action.php" class="inline-form"
-                                          onsubmit="return confirm('Delete this expense and all its shares?');">
+                                          onsubmit="return window.confirm('Delete this expense and all its shares?');">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="trip_id" value="<?= (int) $tripId ?>">
                                         <input type="hidden" name="action" value="delete">

@@ -97,7 +97,7 @@ unset($_SESSION['admin_errors']);
                             <td>
                                 <?php if (!$isSelf): ?>
                                     <form method="post" action="/admin/delete_user.php" class="admin-inline-form"
-                                          onsubmit="return confirm('Delete this account? This also deletes all of their trips. This cannot be undone.');">
+                                          onsubmit="return window.confirm('Delete this account? This also deletes all of their trips. This cannot be undone.');">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="user_id" value="<?= (int) $user['id'] ?>">
                                         <button type="submit" class="link-danger">Delete</button>
