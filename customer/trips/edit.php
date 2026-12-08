@@ -34,6 +34,17 @@ function load_owned_trip(PDO $pdo, int $tripId, int $userId): ?array
     return $trip ?: null;
 }
 
+// Fingerprint of exactly the saved fields this form overwrites. The form
+// carries the value it was loaded with; if the saved details changed since
+// (another tab or device), the save is stopped instead of overwriting them.
+function trip_form_fingerprint(array $trip): string
+{
+    return hash('sha256', json_encode([
+        $trip['name'], $trip['destination'], $trip['start_date'], $trip['end_date'], $trip['status'],
+        $trip['budget_currency'], $trip['budget_amount'], $trip['notes'], $trip['time_zone'],
+    ]));
+}
+
 $trip = load_owned_trip($pdo, $tripId, current_user_id());
 if (!$trip) {
     http_response_code(404);
@@ -50,8 +61,13 @@ $currency    = $trip['budget_currency'];
 $budget      = $trip['budget_amount'] !== null ? (string) $trip['budget_amount'] : '';
 $notes       = $trip['notes'] ?? '';
 $timeZone    = $trip['time_zone'];
+$formFingerprint = trip_form_fingerprint($trip);
+$staleConflict = false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // Keep the fingerprint the form was loaded with; only the 409 path below
+    // advances it to the current details, which makes "Save again" explicit.
+    $formFingerprint = is_string($_POST['fingerprint'] ?? null) ? $_POST['fingerprint'] : '';
 
     if (!csrf_verify($_POST['csrf_token'] ?? null)) {
         $errors[] = 'Your session expired. Please try again.';
@@ -98,6 +114,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $pdo->rollBack();
                     http_response_code(404);
                     die('Trip not found.');
+                }
+                if (!hash_equals(trip_form_fingerprint($current), $formFingerprint)) {
+                    $formFingerprint = trip_form_fingerprint($current);
+                    $staleConflict = true;
+                    http_response_code(409);
+                    throw new DomainException(
+                        'This trip changed after you opened it. Your changes were not saved. '
+                        . 'Save again to replace the current details, or load the latest version.'
+                    );
                 }
                 $timeZone = $postedZone ?? $current['time_zone'];
 
@@ -220,6 +245,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <form method="post" action="/customer/trips/edit.php?id=<?= (int) $tripId ?>" novalidate data-live-validate data-sequential>
                 <?= csrf_field() ?>
                 <input type="hidden" name="id" value="<?= (int) $tripId ?>">
+                <input type="hidden" name="fingerprint" value="<?= htmlspecialchars($formFingerprint, ENT_QUOTES, 'UTF-8') ?>">
+
+                <?php if ($staleConflict): ?>
+                    <p><a href="/customer/trips/edit.php?id=<?= (int) $tripId ?>">Load the latest version instead</a></p>
+                <?php endif; ?>
 
                 <label for="name">Trip name</label>
                 <input type="text" id="name" name="name" required minlength="<?= TRIP_TEXT_MIN_LENGTH ?>" maxlength="<?= TRIP_TEXT_MAX_LENGTH ?>"
@@ -277,7 +307,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <label for="notes">Notes (optional)</label>
                 <textarea id="notes" name="notes" rows="4" maxlength="5000" data-label="Notes"><?= htmlspecialchars($notes, ENT_QUOTES, 'UTF-8') ?></textarea>
 
-                <button type="submit">Save Changes</button>
+                <button type="submit"><?= $staleConflict ? 'Save changes again' : 'Save Changes' ?></button>
             </form>
         </div>
     </main>
