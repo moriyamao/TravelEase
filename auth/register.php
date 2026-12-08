@@ -131,7 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <p>We sent a verification link to <strong><?= htmlspecialchars($checkEmail, ENT_QUOTES, 'UTF-8') ?></strong>. Open it to activate your account, then sign in. The link works once and expires in 24 hours.</p>
             <p class="auth-hint">Can't find it? Check your spam or promotions folder. If this email already has an account, just sign in.</p>
 
-            <form method="post" action="/auth/resend_verification.php" class="auth-resend-form">
+            <form method="post" action="/auth/resend_verification.php" data-submit-once class="auth-resend-form">
                 <?= csrf_field() ?>
                 <input type="hidden" name="email" value="<?= htmlspecialchars($checkEmail, ENT_QUOTES, 'UTF-8') ?>">
                 <button type="submit" class="auth-secondary-button">Resend verification email</button>

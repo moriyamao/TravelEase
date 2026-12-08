@@ -65,8 +65,14 @@ const mails = () => fs.readFileSync(MAIL, 'utf8').trim().split('\n').filter(Bool
   ok(await create.isEnabled(), 'create enabled when all valid');
   ok(await page.locator('.auth-agreement').isVisible(), 'terms agreement shown once form complete');
   await page.screenshot({ path: SHOTS + '/register-valid.png' });
-  await create.click();
-  await page.waitForLoadState();
+  // Tapping again while the email is being sent must not submit twice.
+  let registerPosts = 0;
+  const countPosts = r => { if (r.method() === 'POST' && r.url().endsWith('/auth/register.php')) registerPosts++; };
+  page.on('request', countPosts);
+  await create.dblclick();
+  await page.waitForURL(/check_email=1/);
+  page.off('request', countPosts);
+  ok(registerPosts === 1, 'double tap on Create account sends one request: ' + registerPosts);
   ok(page.url().includes('check_email=1'), 'redirected to check-email screen');
   ok((await page.locator('h1').innerText()) === 'Check your email', 'check email heading');
   ok(await page.locator('text=juan@example.com').count() > 0, 'check email shows address');

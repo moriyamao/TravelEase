@@ -213,6 +213,7 @@
                 }
             });
             buttons.forEach(function (b) {
+                if (form.dataset.sending === '1') return;   // stays locked while the request is sent
                 b.disabled = !allValid;
                 b.setAttribute('aria-disabled', allValid ? 'false' : 'true');
             });
@@ -248,7 +249,9 @@
                 event.preventDefault();
                 var first = form.querySelector('.is-invalid');
                 if (first) first.focus();
+                return;
             }
+            lockWhileSending(form, event.submitter);
         });
 
         // Browsers may autofill after load without firing input events.
@@ -256,8 +259,51 @@
         window.setTimeout(update, 600);
     }
 
+    /*
+     * After a valid submit, disable the form's submit buttons and show
+     * "Sending…" so a slow request (some send an email first) is not sent
+     * two or three times. The pressed button's name/value is kept in a
+     * hidden field, because a disabled button is not submitted.
+     */
+    function lockWhileSending(form, submitter) {
+        if (form.dataset.sending === '1') return;
+        form.dataset.sending = '1';
+        if (submitter && submitter.name) {
+            var keep = document.createElement('input');
+            keep.type = 'hidden'; keep.name = submitter.name; keep.value = submitter.value;
+            keep.setAttribute('data-submitter-copy', '');
+            form.appendChild(keep);
+        }
+        window.setTimeout(function () {
+            form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]').forEach(function (b) {
+                b.disabled = true;
+                b.setAttribute('aria-disabled', 'true');
+            });
+            if (submitter && submitter.tagName === 'BUTTON') {
+                submitter.dataset.label = submitter.innerHTML;
+                submitter.textContent = 'Sending…';
+            }
+        }, 0);
+    }
+
+    /* Coming back with the browser's Back button restores a usable form. */
+    window.addEventListener('pageshow', function (event) {
+        if (!event.persisted) return;
+        document.querySelectorAll('form[data-sending="1"]').forEach(function (form) {
+            delete form.dataset.sending;
+            form.querySelectorAll('[data-submitter-copy]').forEach(function (el) { el.remove(); });
+            form.querySelectorAll('button[data-label]').forEach(function (b) { b.innerHTML = b.dataset.label; delete b.dataset.label; });
+            form.querySelectorAll('button, input[type="submit"]').forEach(function (b) { b.disabled = false; b.removeAttribute('aria-disabled'); });
+            form.dispatchEvent(new Event('input'));
+        });
+    });
+
     function init() {
         document.querySelectorAll('form[data-live-validate]').forEach(setup);
+        // Plain forms (for example "Resend verification email") opt in with data-submit-once.
+        document.querySelectorAll('form[data-submit-once]:not([data-live-validate])').forEach(function (form) {
+            form.addEventListener('submit', function (event) { lockWhileSending(form, event.submitter); });
+        });
     }
 
     if (document.readyState === 'loading') {

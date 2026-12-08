@@ -155,7 +155,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
 
         <?php if ($needsVerification): ?>
-            <form method="post" action="/auth/resend_verification.php" class="auth-resend-form auth-resend-inline">
+            <form method="post" action="/auth/resend_verification.php" data-submit-once class="auth-resend-form auth-resend-inline">
                 <?= csrf_field() ?>
                 <input type="hidden" name="email" value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>">
                 <button type="submit" class="auth-secondary-button">Resend verification email</button>
