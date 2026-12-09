@@ -26,8 +26,9 @@ $values = [
     'name' => '', 'destination' => '', 'start_date' => '', 'end_date' => '',
     'status' => 'planning', 'budget_currency' => 'PHP', 'budget_amount' => '',
     'notes' => '', 'interests' => '', 'pace' => 'balanced',
-    'time_zone' => 'Asia/Manila',
+    'time_zone' => 'Asia/Manila', 'travelers' => '1',
 ];
+$feasibility = null;
 // Drafts stay in this customer's session, independently for each planning tab.
 $drafts = $_SESSION['trip_planning_drafts'] ?? [];
 foreach ($drafts as $key => $draft) {
@@ -41,8 +42,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $draft = $_SESSION['trip_planning_drafts'][$draftId] ?? null;
     if ($draft) {
         // Drafts saved before trip time zones existed fall back to the default.
-        $values = $draft['values'] + ['time_zone' => 'Asia/Manila'];
+        $values = $draft['values'] + ['time_zone' => 'Asia/Manila', 'travelers' => '1'];
         $ideas = $draft['ideas'];
+        $feasibility = $draft['feasibility'] ?? null;
     }
     // Preserve typed details on a failed validation or expired CSRF token.
     if (in_array($action, ['recommend', 'skip'], true)) {
@@ -61,24 +63,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             validate_trip_status($values['status']),
             validate_trip_currency($values['budget_currency']),
             validate_trip_timezone($values['time_zone']),
-            validate_money_amount($values['budget_amount'], 'Budget'),
+            validate_trip_budget($values['budget_amount']),
             validate_trip_notes($values['notes']),
         ] as $error) {
             if ($error) $errors[] = $error;
         }
         if (mb_strlen($values['interests']) > 120) $errors[] = 'Interests must be 120 characters or fewer.';
-        if (!in_array($values['pace'], ['relaxed', 'balanced', 'packed'], true)) $errors[] = 'Choose a valid travel pace.';
+        if (!isset(TRIP_PACES[$values['pace']])) $errors[] = 'Choose a valid travel pace.';
+        if (!preg_match('/^[1-9]\d?$/', $values['travelers'])) $errors[] = 'Number of travelers must be between 1 and 50.';
         if (!$errors) {
             $step = 'review';
             $ideas = [];
+            $feasibility = null;
             if ($action === 'recommend') {
                 $ideaWait = reserve_trip_recommendation(get_db_connection(), (int) current_user_id());
                 if ($ideaWait > 0) {
                     $notice = 'Please wait ' . ($ideaWait > 60 ? 'a few minutes' : $ideaWait . ' seconds')
                         . ' before asking for more ideas. You can still create your trip below.';
                 } else {
-                    $result = trip_recommendations($values, $values['interests'], $values['pace']);
+                    $result = trip_recommendations($values, $values['interests'], $values['pace'], (int) $values['travelers']);
                     $ideas = $result['ideas'];
+                    $feasibility = $result['feasibility'];
                     audit_log(get_db_connection(), 'ai_trip_ideas', [
                         'outcome' => $result['error'] ? 'failed' : 'success', 'details' => 'New trip form',
                     ]);
@@ -89,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($draft) unset($_SESSION['trip_planning_drafts'][$draftId]);
             $draftId = bin2hex(random_bytes(16));
             while (count($_SESSION['trip_planning_drafts']) >= 5) array_shift($_SESSION['trip_planning_drafts']);
-            $_SESSION['trip_planning_drafts'][$draftId] = ['values' => $values, 'ideas' => $ideas, 'created_at' => time()];
+            $_SESSION['trip_planning_drafts'][$draftId] = ['values' => $values, 'ideas' => $ideas, 'feasibility' => $feasibility, 'created_at' => time()];
         }
     } elseif (in_array($action, ['back', 'create'], true)) {
         if (!$draft) {
@@ -98,17 +103,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $step = 'review';
             $selected = [];
             $submitted = $_POST['ideas'] ?? [];
-            if (!is_array($submitted) || count($submitted) > 3) {
+            if (!is_array($submitted) || count($submitted) > TRIP_IDEAS_MAX) {
                 $errors[] = 'Invalid activity selection.';
             } else {
                 foreach ($ideas as $index => $idea) {
                     $entry = $submitted[$index] ?? [];
                     if (!is_array($entry)) { $errors[] = 'Invalid activity selection.'; continue; }
-                    foreach (['title', 'location', 'date', 'notes'] as $field) {
-                        if (isset($entry[$field])) {
-                            if (!is_string($entry[$field])) { $errors[] = 'Invalid activity details.'; continue; }
-                            $ideas[$index][$field] = trim($entry[$field]);
-                        }
+                    // AI ideas are read-only except their day (consultation item 11):
+                    // title, place, time, cost and notes come from the saved draft.
+                    if (isset($entry['date'])) {
+                        if (!is_string($entry['date'])) { $errors[] = 'Invalid activity details.'; continue; }
+                        $ideas[$index]['date'] = trim($entry['date']);
                     }
                     $ideas[$index]['selected'] = isset($entry['selected']);
                     if (!$ideas[$index]['selected']) continue;
@@ -153,14 +158,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     log_trip_activity($pdo, $tripId, 'trip_created');
                     if ($selected) {
                         $stmt = $pdo->prepare(
-                            'INSERT INTO itinerary_items (trip_id, item_date, title, location, notes)
-                             VALUES (:trip_id, :item_date, :title, :location, :notes)'
+                            'INSERT INTO itinerary_items (trip_id, item_date, item_time, end_time, title, location, notes, estimated_cost)
+                             VALUES (:trip_id, :item_date, :item_time, :end_time, :title, :location, :notes, :cost)'
                         );
                         foreach ($selected as $item) {
                             $stmt->execute([
                                 'trip_id' => $tripId, 'item_date' => $item['date'], 'title' => $item['title'],
+                                'item_time' => ($item['time'] ?? '') !== '' ? $item['time'] : null,
+                                'end_time' => ($item['end_time'] ?? '') !== '' ? $item['end_time'] : null,
                                 'location' => $item['location'] !== '' ? $item['location'] : null,
                                 'notes' => $item['notes'] !== '' ? $item['notes'] : null,
+                                'cost' => isset($item['cost']) && (float) $item['cost'] > 0 ? $item['cost'] : null,
                             ]);
                         }
                     }
@@ -243,7 +251,7 @@ $dayCount = $values['start_date'] && $values['end_date'] && !validate_trip_dates
                     </div>
                     <div class="form-row">
                         <div><label for="budget_currency">Currency</label><select id="budget_currency" name="budget_currency"><?php foreach (TRIP_ALLOWED_CURRENCIES as $code): ?><option <?= $values['budget_currency'] === $code ? 'selected' : '' ?>><?= $code ?></option><?php endforeach; ?></select></div>
-                        <div><label for="budget_amount">Trip budget <span>(optional)</span></label><input inputmode="decimal" id="budget_amount" name="budget_amount" placeholder="Your total budget" data-rule="money" data-label="Trip budget" data-hint="Numbers only, like 25000 or 25,000.50." value="<?= plan_escape($values['budget_amount']) ?>"></div>
+                        <div><label for="budget_amount">Trip budget</label><input inputmode="decimal" id="budget_amount" name="budget_amount" required data-min-amount="<?= TRIP_BUDGET_MIN ?>" placeholder="Your total budget" data-rule="money" data-label="Trip budget" data-hint="At least <?= TRIP_BUDGET_MIN ?>, like 25000 or 25,000.50. The AI plans within it." value="<?= plan_escape($values['budget_amount']) ?>"></div>
                     </div>
                     <label for="time_zone">Trip time zone</label>
                     <select id="time_zone" name="time_zone" aria-describedby="time-zone-help"><?php foreach (DateTimeZone::listIdentifiers() as $zone): ?><option value="<?= htmlspecialchars($zone, ENT_QUOTES, 'UTF-8') ?>" <?= $values['time_zone'] === $zone ? 'selected' : '' ?>><?= htmlspecialchars(str_replace('_', ' ', $zone), ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select>
@@ -252,25 +260,24 @@ $dayCount = $values['start_date'] && $values['end_date'] && !validate_trip_dates
                     <h3>A trip that feels like you</h3>
                     <label for="interests">What would you love to do?</label>
                     <input id="interests" name="interests" maxlength="120" data-label="Interests" data-hint="Optional. Up to 120 characters." placeholder="Street food, museums, nature, hidden gems..." value="<?= plan_escape($values['interests']) ?>">
-                    <fieldset class="pace-options"><legend>Your travel pace</legend>
-                        <?php foreach (['relaxed' => ['Take it slow', 'Room to wander'], 'balanced' => ['A bit of both', 'Explore and unwind'], 'packed' => ['See it all', 'Make the most of each day']] as $pace => $copy): ?>
-                        <label class="pace-option"><input type="radio" name="pace" value="<?= $pace ?>" <?= $values['pace'] === $pace ? 'checked' : '' ?>><span><strong><?= $copy[0] ?></strong><small><?= $copy[1] ?></small></span></label>
-                        <?php endforeach; ?>
-                    </fieldset>
+                    <label for="travelers">How many travelers?</label>
+                    <input type="number" id="travelers" name="travelers" required min="1" max="50" inputmode="numeric" pattern="[1-9][0-9]?" data-pattern-message="Enter a number from 1 to 50." data-label="Number of travelers" data-hint="Used to check whether the budget is realistic for your group." value="<?= plan_escape($values['travelers']) ?>">
+                    <?= render_pace_options($values['pace'], 'Your travel pace') ?>
                     <details class="planning-extra"><summary>Notes and trip status</summary>
                         <label for="notes">Notes <span>(optional)</span></label><textarea id="notes" name="notes" rows="3" maxlength="5000" data-label="Notes"><?= plan_escape($values['notes']) ?></textarea>
                         <label for="status">Status</label><select id="status" name="status"><?php foreach (['planning', 'confirmed', 'completed', 'cancelled'] as $status): ?><option value="<?= $status ?>" <?= $values['status'] === $status ? 'selected' : '' ?>><?= ucfirst($status) ?></option><?php endforeach; ?></select>
                     </details>
                     <button class="planning-primary" name="action" value="recommend">Find ideas for my trip <span aria-hidden="true">↗</span></button>
                     <button class="planning-secondary" name="action" value="skip">I’ll build my own itinerary →</button>
-                    <p class="planning-disclosure">To suggest activities, we send your destination, dates, budget, interests, and pace to our AI provider. You review every idea before saving.</p>
+                    <p class="planning-disclosure">To suggest activities, we send your destination, dates, budget, number of travelers, interests, and pace to our AI provider. It keeps the ideas within your budget and checks whether the trip is realistic. You review every idea before saving.</p>
                 </form>
                 <script src="/assets/js/form-validation.js" defer></script>
             <?php else: ?>
                 <p class="eyebrow">Step 02 / Your starting itinerary</p>
                 <h2 id="planning-heading">Choose what speaks to you.</h2>
-                <p class="planning-subtitle">Keep the ideas you like. Change their details or start with an empty itinerary.</p>
+                <p class="planning-subtitle">Keep the ideas you like and pick the day for each, or start with an empty itinerary.</p>
                 <div class="planning-trip-summary"><strong><?= plan_escape($values['name']) ?></strong><span><?= plan_escape($values['destination']) ?> · <?= $dayCount ?> <?= $dayCount === 1 ? 'day' : 'days' ?></span><span><?= plan_escape($values['start_date']) ?> → <?= plan_escape($values['end_date']) ?></span></div>
+                <?= render_feasibility($feasibility, $values['budget_currency']) ?>
                 <?php if ($notice): ?><p class="planning-notice" role="status"><?= plan_escape($notice) ?> You can continue with an empty itinerary or go back to try again.</p><?php endif; ?>
                 <form method="post" action="/customer/trips/create.php" class="planning-form" novalidate data-live-validate>
                     <?= csrf_field() ?><input type="hidden" name="draft_id" value="<?= plan_escape($draftId) ?>">
@@ -278,12 +285,8 @@ $dayCount = $values['start_date'] && $values['end_date'] && !validate_trip_dates
                     <?php foreach ($ideas as $index => $idea): ?>
                         <article class="planning-idea">
                             <div class="planning-idea-top"><span class="eyebrow">AI activity idea <?= $index + 1 ?></span><label><input type="checkbox" name="ideas[<?= $index ?>][selected]" value="1" <?= !empty($idea['selected']) ? 'checked' : '' ?>> Include in my itinerary</label></div>
-                            <label for="idea-title-<?= $index ?>">Activity</label><input id="idea-title-<?= $index ?>" name="ideas[<?= $index ?>][title]" maxlength="150" data-label="Activity" value="<?= plan_escape($idea['title']) ?>">
-                            <div class="form-row">
-                                <div><label for="idea-date-<?= $index ?>">Day</label><input type="date" id="idea-date-<?= $index ?>" name="ideas[<?= $index ?>][date]" min="<?= plan_escape($values['start_date']) ?>" max="<?= plan_escape($values['end_date']) ?>" data-label="Day" value="<?= plan_escape($idea['date']) ?>"></div>
-                                <div><label for="idea-location-<?= $index ?>">Place</label><input id="idea-location-<?= $index ?>" name="ideas[<?= $index ?>][location]" maxlength="150" data-label="Place" value="<?= plan_escape($idea['location']) ?>"></div>
-                            </div>
-                            <label for="idea-notes-<?= $index ?>">Notes</label><textarea id="idea-notes-<?= $index ?>" name="ideas[<?= $index ?>][notes]" rows="2" maxlength="2000" data-label="Notes"><?= plan_escape($idea['notes']) ?></textarea>
+                            <?= render_idea_details($idea + ['time' => '', 'end_time' => '', 'cost' => '0'], $values['budget_currency']) ?>
+                            <?= render_idea_day_select('idea-date-' . $index, 'ideas[' . $index . '][date]', $values, $idea['date']) ?>
                         </article>
                     <?php endforeach; ?>
                     <?php if ($ideas): ?><p class="planning-disclosure">AI ideas may contain inaccurate place information. Verify availability, travel times, and opening hours before visiting. Nothing is booked through this plan.</p><?php endif; ?>

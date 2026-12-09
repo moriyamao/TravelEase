@@ -3,6 +3,7 @@ require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/account_security.php';
+require_once __DIR__ . '/../includes/captcha.php';
 
 $errors = [];
 $message = null;
@@ -18,6 +19,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $email = normalize_email($_POST['email'] ?? '');
         if ($err = validate_email_format($email)) {
             $errors[] = $err;
+        } elseif (!captcha_verify('forgot')) {
+            $errors[] = CAPTCHA_ERROR;
         } else {
             request_password_reset(get_db_connection(), $email);
             // The same message for every outcome, so this page never reveals
@@ -58,6 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <label for="email">Email</label>
             <input type="email" id="email" name="email" required maxlength="254" autocomplete="email" data-label="Email" data-email-typo
                    value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>">
+            <?= captcha_field('forgot') ?>
             <button type="submit"><?= $message ? 'Send the link again' : 'Send reset link' ?></button>
         </form>
         <p class="auth-alt-action"><a href="/auth/login.php">Back to sign in</a></p>

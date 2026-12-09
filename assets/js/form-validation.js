@@ -4,10 +4,17 @@
  * Opt in with <form data-live-validate>. Each input, select and textarea is
  * checked from its own attributes:
  *   required, minlength, maxlength, type="email"
- *   data-rule="name" | "password" | "money"
+ *   data-rule="name" | "password" | "money"  (money: data-min-amount="100" sets a minimum)
  *   data-match="other-field-id"    must equal that field (confirm password)
  *   data-differs="other-field-id"  must not equal that field (password vs email)
  *   data-differs-value="text"      must not equal this saved value (the account email)
+ *   data-min-local="3"             email: at least this many characters before the @
+ *   data-name-source="field-id"    password must not contain words of that name field
+ *   data-name-value="Ana Reyes"    same, for a saved name; data-email-source / data-email-value
+ *                                  do the same for the part of the email before the @
+ *   data-strength                  password: show a strength meter under the field
+ *   data-no-paste                  pasting and dropping text are blocked (confirm password)
+ *   Every password field gets a Show/Hide button.
  *   data-after="other-field-id"    date on or after that field's date
  *   data-start-time="field-id"     end time: needs that start time and must be later
  *   data-rule="latitude" | "longitude"  -90..90 / -180..180
@@ -75,16 +82,53 @@
         return clone.textContent.trim() || 'This field';
     }
 
+    // A password field shown as text by its Show button is still a password field.
+    function fieldType(field) {
+        return field.dataset.passwordField ? 'password' : (field.type || '').toLowerCase();
+    }
+
+    // Words (3+ letters) from the user's name and the part of the email before the @.
+    function personalWords(field) {
+        var words = [];
+        var nameField = field.dataset.nameSource ? document.getElementById(field.dataset.nameSource) : null;
+        var name = nameField ? nameField.value : (field.dataset.nameValue || '');
+        name.toLowerCase().split(/[^a-z\u00c0-\u024f]+/).forEach(function (w) { if (w.length >= 3) words.push(w); });
+        var emailField = field.dataset.emailSource ? document.getElementById(field.dataset.emailSource) : null;
+        var email = emailField ? emailField.value : (field.dataset.emailValue || '');
+        var local = email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (local.length >= 3) words.push(local);
+        return words;
+    }
+
+    function containsPersonal(field, raw) {
+        var lower = raw.toLowerCase();
+        return personalWords(field).filter(function (w) { return lower.indexOf(w) !== -1; })[0] || '';
+    }
+
+    /** 0..4: length, character variety, no repeats, no personal words. */
+    function strengthScore(field, raw) {
+        if (!raw) return 0;
+        var score = 0;
+        if (raw.length >= 8) score++;
+        if (raw.length >= 12) score++;
+        var kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter(function (r) { return r.test(raw); }).length;
+        if (kinds >= 3) score++;
+        if (kinds === 4 && raw.length >= 10) score++;
+        if (/(.)\1\1/.test(raw) || /^(?:password|qwerty|123456|abc123|travelease)/i.test(raw)) score = Math.min(score, 1);
+        if (containsPersonal(field, raw)) score = 0;
+        return Math.max(0, Math.min(4, score));
+    }
+
     function isCheckable(field) {
         if (!field.name && !field.id) return false;
         if (field.hidden) return false;
-        var type = (field.type || '').toLowerCase();
+        var type = fieldType(field);
         return ['hidden', 'submit', 'button', 'reset', 'image'].indexOf(type) === -1;
     }
 
     /** Returns an error message, or '' when the field is valid. */
     function check(field) {
-        var type = (field.type || '').toLowerCase();
+        var type = fieldType(field);
         if (type === 'radio' || type === 'checkbox') {
             if (!field.required || type === 'checkbox') return '';
             var group = field.form.querySelectorAll('input[type="radio"][name="' + field.name + '"]');
@@ -125,6 +169,10 @@
         if (max && length > max) return label + ' must be ' + max + ' characters or fewer.';
 
         if (type === 'email' && !EMAIL.test(value)) return 'Enter a valid email address, like name@example.com.';
+        if (type === 'email' && field.dataset.minLocal) {
+            var minLocal = parseInt(field.dataset.minLocal, 10);
+            if (value.split('@')[0].length < minLocal) return 'Use at least ' + minLocal + ' characters before the @ in your email address.';
+        }
         if (type === 'email' && field.hasAttribute('data-email-typo')) {
             var suggestion = emailSuggestion(value);
             if (suggestion) return 'Did you mean ' + suggestion + '?';
@@ -135,12 +183,16 @@
         } else if (rule === 'password') {
             if (byteLength(raw) > 72) return 'Password is too long. Use 72 characters or fewer.';
             if (!/[A-Za-z]/.test(raw) || !/\d/.test(raw)) return 'Password needs at least one letter and one number.';
+            var personal = containsPersonal(field, raw);
+            if (personal) return 'Password must not contain your name or email name ("' + personal + '").';
         } else if (rule === 'latitude' || rule === 'longitude') {
             var limit = rule === 'latitude' ? 90 : 180;
             var num = /^-?\d{1,3}(\.\d+)?$/.test(value) ? parseFloat(value) : NaN;
             if (isNaN(num) || num < -limit || num > limit) return label + ' must be a number from -' + limit + ' to ' + limit + '.';
         } else if (rule === 'money') {
             if (!MONEY.test(value.replace(/,/g, ''))) return label + ' must be a number with up to 2 decimal places, like 25000 or 1500.50.';
+            var minAmount = parseFloat(field.dataset.minAmount || '');
+            if (!isNaN(minAmount) && parseFloat(value.replace(/,/g, '')) < minAmount) return label + ' must be at least ' + minAmount + '.';
         }
 
         var pattern = field.getAttribute('pattern');
@@ -205,8 +257,9 @@
         el.className = 'field-feedback';
         el.setAttribute('aria-live', 'polite');
         // Keep radio groups' message after the whole group.
-        var anchor = field.type === 'radio' ? field.closest('fieldset') || field : field;
-        anchor.insertAdjacentElement('afterend', el);
+        var anchor = field.type === 'radio' ? field.closest('fieldset') || field : (field.closest('.password-wrap') || field);
+        var meter = anchor.nextElementSibling && anchor.nextElementSibling.classList.contains('strength-meter') ? anchor.nextElementSibling : null;
+        (meter || anchor).insertAdjacentElement('afterend', el);
         var described = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
         if (described.indexOf(id) === -1) described.push(id);
         field.setAttribute('aria-describedby', described.join(' '));
@@ -318,7 +371,7 @@
 
         // Linked fields re-check each other (confirm password, return date).
         checked.forEach(function (field) {
-            ['match', 'differs', 'after', 'startTime', 'pair'].forEach(function (key) {
+            ['match', 'differs', 'after', 'startTime', 'pair', 'nameSource', 'emailSource'].forEach(function (key) {
                 var other = field.dataset[key] ? document.getElementById(field.dataset[key]) : null;
                 if (!other) return;
                 other.addEventListener('input', function () {
@@ -391,7 +444,79 @@
         });
     });
 
+    // Show/Hide button for every password field (item: password visibility).
+    function addPasswordToggle(input) {
+        if (input.dataset.passwordField) return;
+        input.dataset.passwordField = '1';
+        var wrap = document.createElement('div');
+        wrap.className = 'password-wrap';
+        input.parentNode.insertBefore(wrap, input);
+        wrap.appendChild(input);
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'password-toggle';
+        btn.setAttribute('data-skip-validation', '');
+        btn.setAttribute('aria-pressed', 'false');
+        btn.setAttribute('aria-label', 'Show password');
+        btn.textContent = 'Show';
+        btn.addEventListener('click', function () {
+            var show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.textContent = show ? 'Hide' : 'Show';
+            btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+            btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            input.focus();
+        });
+        wrap.appendChild(btn);
+    }
+
+    var STRENGTH_LABELS = ['Too weak', 'Weak', 'Fair', 'Good', 'Strong'];
+    function addStrengthMeter(input) {
+        var meter = document.createElement('div');
+        meter.className = 'strength-meter';
+        meter.id = (input.id || input.name) + '-strength';
+        meter.setAttribute('aria-live', 'polite');
+        meter.innerHTML = '<span class="strength-bar"><span></span></span><span class="strength-label"></span>';
+        var anchor = input.closest('.password-wrap') || input;
+        anchor.parentNode.insertBefore(meter, anchor.nextSibling);
+        function draw() {
+            var raw = input.value || '';
+            var score = strengthScore(input, raw);
+            meter.dataset.score = raw ? String(score) : '';
+            meter.querySelector('.strength-bar span').style.width = raw ? ((score + 1) * 20) + '%' : '0';
+            meter.querySelector('.strength-label').textContent = raw ? 'Password strength: ' + STRENGTH_LABELS[score]
+                + (containsPersonal(input, raw) ? ' (contains your name or email)' : '') : '';
+        }
+        input.addEventListener('input', draw);
+        ['nameSource', 'emailSource'].forEach(function (k) {
+            var other = input.dataset[k] ? document.getElementById(input.dataset[k]) : null;
+            if (other) other.addEventListener('input', draw);
+        });
+        draw();
+    }
+
+    function blockPaste(input) {
+        var note = function (event) {
+            event.preventDefault();
+            var hint = document.getElementById((input.id || input.name) + '-paste');
+            if (!hint) {
+                hint = document.createElement('p');
+                hint.id = (input.id || input.name) + '-paste';
+                hint.className = 'field-hint paste-hint';
+                hint.setAttribute('role', 'status');
+                var anchor = input.closest('.password-wrap') || input;
+                anchor.parentNode.insertBefore(hint, anchor.nextSibling);
+            }
+            hint.textContent = 'Pasting is turned off here. Type your password again to confirm it.';
+        };
+        input.addEventListener('paste', note);
+        input.addEventListener('drop', note);
+    }
+
     function init() {
+        document.querySelectorAll('input[type="password"]').forEach(addPasswordToggle);
+        document.querySelectorAll('input[data-strength]').forEach(addStrengthMeter);
+        document.querySelectorAll('input[data-no-paste]').forEach(blockPaste);
         document.querySelectorAll('form[data-live-validate]').forEach(setup);
         // Plain forms (for example "Resend verification email") opt in with data-submit-once.
         document.querySelectorAll('form[data-submit-once]:not([data-live-validate])').forEach(function (form) {

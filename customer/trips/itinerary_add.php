@@ -66,6 +66,30 @@ $endTime      = $postString('end_time');
 $category     = $postString('category');
 $assigneeId   = parse_item_assignee($postString('assignee_id'));
 
+// Adding an AI idea (consultation item 11): only the day comes from the
+// form. Title, place, time, cost and notes are the server's saved copy.
+$fromIdea = null;
+if (isset($_POST['idea_set']) || isset($_POST['idea'])) {
+    $saved = $_SESSION['trip_ideas'][$tripId] ?? null;
+    $index = filter_var($_POST['idea'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+    if (!is_array($saved) || !is_string($_POST['idea_set'] ?? null) || !hash_equals((string) $saved['set'], $_POST['idea_set'])
+        || $index === false || !isset($saved['ideas'][$index]) || time() - (int) $saved['at'] > 3600) {
+        $_SESSION['itinerary_errors'] = ['These AI ideas expired. Ask for new ideas and try again.'];
+        header('Location: /customer/trips/view.php?id=' . $tripId . '#trip-ideas');
+        exit;
+    }
+    $fromIdea = $saved['ideas'][$index];
+    $title = $fromIdea['title'];
+    $location = $fromIdea['location'];
+    $notes = $fromIdea['notes'];
+    $itemTime = $fromIdea['time'] ?? '';
+    $endTime = $fromIdea['end_time'] ?? '';
+    $estimated = isset($fromIdea['cost']) && (float) $fromIdea['cost'] > 0 ? $fromIdea['cost'] : '';
+    $actual = '';
+    $category = '';
+    $assigneeId = null;
+}
+
 $errors = [];
 if ($err = validate_item_date($itemDate, $trip['start_date'], $trip['end_date'])) $errors[] = $err;
 if ($err = validate_item_time($itemTime))     $errors[] = $err;
@@ -133,6 +157,10 @@ try {
     ]);
     log_trip_activity($pdo, $tripId, 'activity_added', null, $title);
     $pdo->commit();
+    if ($fromIdea !== null) {
+        require_once __DIR__ . '/../../includes/audit_log.php';
+        audit_log($pdo, 'ai_suggestion_applied', ['trip_id' => $tripId, 'target_type' => 'trip', 'target_id' => $tripId, 'details' => 'AI idea added from the trip page']);
+    }
 
     header('Location: /customer/trips/view.php?id=' . $tripId);
     exit;

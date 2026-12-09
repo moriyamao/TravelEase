@@ -17,11 +17,11 @@ $pdo = get_db_connection();
 // user -- everywhere else in the codebase scopes to the logged-in
 // user's own id.
 $stmt = $pdo->query(
-    'SELECT u.id, u.name, u.email, u.role, u.created_at,
+    'SELECT u.id, u.name, u.email, u.role, u.created_at, u.registration_ip, u.last_login_ip, u.last_login_at,
             COUNT(t.id) AS trip_count
      FROM users u
      LEFT JOIN trips t ON t.user_id = u.id
-     GROUP BY u.id, u.name, u.email, u.role, u.created_at
+     GROUP BY u.id, u.name, u.email, u.role, u.created_at, u.registration_ip, u.last_login_ip, u.last_login_at
      ORDER BY u.created_at ASC'
 );
 $users = $stmt->fetchAll();
@@ -49,6 +49,8 @@ unset($_SESSION['admin_errors']);
             <h1 class="page-title">User accounts</h1>
         </div>
 
+        <p class="field-hint">Accounts appear here only after their email is verified. Sign-ups still waiting for verification are on <a href="/admin/pending.php">Pending sign-ups</a>.</p>
+
         <?php if (!empty($adminErrors)): ?>
             <ul class="form-errors" role="alert">
                 <?php foreach ($adminErrors as $error): ?>
@@ -66,6 +68,8 @@ unset($_SESSION['admin_errors']);
                         <th>Role</th>
                         <th>Trips</th>
                         <th>Joined</th>
+                        <th>Sign-up IP</th>
+                        <th>Last sign-in</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -94,6 +98,8 @@ unset($_SESSION['admin_errors']);
                             </td>
                             <td><?= (int) $user['trip_count'] ?></td>
                             <td><?= htmlspecialchars(substr($user['created_at'], 0, 10), ENT_QUOTES, 'UTF-8') ?></td>
+                            <td class="signin-ip"><?= htmlspecialchars($user['registration_ip'] ?? '—', ENT_QUOTES, 'UTF-8') ?></td>
+                            <td class="signin-ip"><?= $user['last_login_at'] !== null ? htmlspecialchars(substr($user['last_login_at'], 0, 16) . ' UTC · ' . ($user['last_login_ip'] ?? '—'), ENT_QUOTES, 'UTF-8') : '—' ?></td>
                             <td>
                                 <?php if (!$isSelf): ?>
                                     <form method="post" action="/admin/delete_user.php" class="admin-inline-form"

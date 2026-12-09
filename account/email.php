@@ -32,7 +32,7 @@ foreach (['new_email', 'current_password'] as $field) {
 }
 $newEmail = normalize_email($_POST['new_email'] ?? '');
 $password = $_POST['current_password'] ?? '';
-if ($err = validate_email_format($newEmail)) {
+if ($err = validate_email_format($newEmail, true)) {
     $back('email_error', $err);
 }
 

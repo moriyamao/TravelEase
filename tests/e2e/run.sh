@@ -17,7 +17,7 @@ reset_db() {
   : > "${E2E_MAIL_LOG:-$OUT/mail.log}"
 }
 status=0
-for suite in signup_trip account_security trip_extras forms avatar limits responsive insights alignment; do
+for suite in signup_trip account_security trip_extras forms avatar limits responsive insights alignment consultation; do
   echo "== $suite"
   reset_db || { echo "database reset failed"; exit 1; }
   if ! node "tests/e2e/$suite.cjs" > "$OUT/$suite.txt" 2>&1; then status=1; fi

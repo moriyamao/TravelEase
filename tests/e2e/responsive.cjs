@@ -29,7 +29,7 @@ const results = []; const ok = (c, m) => results.push((c ? 'PASS ' : 'FAIL ') + 
        INSERT INTO trip_reminders (trip_id,user_id,title,due_at) VALUES (1,1,'Pay the island environmental fee','2027-04-30 01:00:00');`);
 
   const pages = {
-    guest: ['/public/index.php', '/public/demo.php', '/public/information.php', '/auth/login.php', '/auth/register.php', '/auth/forgot_password.php'],
+    guest: ['/public/index.php', '/public/demo.php', '/public/information.php', '/auth/login.php', '/auth/register.php', '/auth/forgot_password.php', '/public/feedback.php'],
     rosa: ['/customer/dashboard.php', '/customer/trips/create.php', '/customer/trips/view.php?id=1', '/customer/trips/edit.php?id=1',
            '/customer/trips/places.php?id=1', '/customer/trips/expenses.php?id=1', '/customer/trips/references.php?id=1',
            '/customer/trips/reminders.php?id=1', '/customer/trips/packing.php?id=1', '/customer/trips/history.php?id=1',

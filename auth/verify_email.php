@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/funnel.php';
+require_once __DIR__ . '/../includes/pending_registration.php';
 
 $message = 'This verification link is invalid or has expired.';
 $verified = false;
@@ -8,7 +9,26 @@ $token = $_GET['token'] ?? '';
 if (is_string($token) && preg_match('/^[a-f0-9]{64}$/', $token)) {
     $tokenHash = hash('sha256', $token);
     $pdo = get_db_connection();
+    // New sign-ups wait in pending_registrations (migration 035): opening
+    // the link creates the account. Older accounts use the token table below.
+    $pending = ['status' => 'invalid'];
     try {
+        $pending = pending_registration_verify($pdo, $token);
+    } catch (PDOException $e) {
+        error_log('TravelEase: pending sign-up verification failed (database code ' . (int) ($e->errorInfo[1] ?? 0) . ').');
+    }
+    if ($pending['status'] === 'created') {
+        $verified = true;
+        $message = 'Your email is verified and your account is ready. You can now sign in.';
+        record_funnel_event($pdo, 'email_verified');
+    } elseif ($pending['status'] === 'already') {
+        $verified = true;
+        $message = 'Your email is already verified. You can sign in.';
+    } elseif ($pending['status'] === 'exists') {
+        $verified = true;
+        $message = 'This email already has a TravelEase account. You can sign in.';
+    }
+    if ($pending['status'] === 'invalid') try {
         $pdo->beginTransaction();
         $stmt = $pdo->prepare(
             'UPDATE email_verification_tokens

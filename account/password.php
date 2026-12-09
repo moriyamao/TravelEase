@@ -36,7 +36,7 @@ $current = $_POST['current_password'] ?? '';
 $new = $_POST['new_password'] ?? '';
 $confirm = $_POST['confirm_password'] ?? '';
 
-if ($err = validate_password($new, (string) ($_SESSION['user_email'] ?? ''))) {
+if ($err = validate_password($new, (string) ($_SESSION['user_email'] ?? ''), (string) ($_SESSION['user_name'] ?? ''))) {
     $back('password_error', $err);
 }
 if ($new !== $confirm) {

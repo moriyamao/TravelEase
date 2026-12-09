@@ -7,6 +7,8 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/email_verification.php';
 require_once __DIR__ . '/../includes/rate_limit.php';
 require_once __DIR__ . '/../includes/funnel.php';
+require_once __DIR__ . '/../includes/captcha.php';
+require_once __DIR__ . '/../includes/pending_registration.php';
 
 // Already logged in? No need to register again.
 if (is_logged_in()) {
@@ -44,9 +46,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $confirm  = $_POST['confirm_password'] ?? '';
 
         if ($err = validate_name($name))            $errors[] = $err;
-        if ($err = validate_email_format($email))    $errors[] = $err;
-        if ($err = validate_password($password, $email)) $errors[] = $err;
+        if ($err = validate_email_format($email, true)) $errors[] = $err;
+        if ($err = validate_password($password, $email, $name)) $errors[] = $err;
         if ($password !== $confirm)                  $errors[] = 'Passwords do not match.';
+        if (!captcha_verify('register'))             $errors[] = CAPTCHA_ERROR;
 
         if (empty($errors)) {
             $pdo = get_db_connection();
@@ -58,47 +61,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
 
             // Check whether an account with this email already exists.
-            $stmt = $pdo->prepare('SELECT id, name, email, email_verified_at FROM users WHERE email = :email LIMIT 1');
+            $stmt = $pdo->prepare('SELECT id, name, email, email_verified_at, password_hash IS NOT NULL AS has_password FROM users WHERE email = :email LIMIT 1');
             $stmt->execute(['email' => $email]);
             $existing = $stmt->fetch();
             $registered = false;
 
             if ($wait > 0) {
                 $errors[] = 'Too many sign-up attempts. Please try again in about ' . max(1, (int) ceil($wait / 60)) . ' minutes.';
+            } elseif ($existing && $existing['email_verified_at'] !== null) {
+                // The address already has an account. The screen is the same
+                // as for a new sign-up (so this form cannot reveal who has an
+                // account), but the owner gets an email saying so, with how to
+                // sign in. Something always arrives in the inbox.
+                send_account_exists_notice((string) $existing['email'], (string) $existing['name'], (bool) $existing['has_password']);
+                $registered = true;
             } elseif ($existing) {
-                // Signing up again with an address that never got verified
-                // sends a fresh link (the first email may have been lost).
-                // Verified accounts get nothing. Both outcomes show the same
-                // screen, so this form cannot reveal who has an account.
+                // An older account that was never verified: send a fresh link.
                 request_email_verification_resend($pdo, $existing);
                 $registered = true;
             } else {
+                // New address: wait in pending_registrations until the link is
+                // opened; no users row exists before that.
                 try {
-                    $hash = password_hash($password, PASSWORD_DEFAULT);
-
-                    $stmt = $pdo->prepare(
-                        'INSERT INTO users (name, email, password_hash, email_verified_at, role)
-                         VALUES (:name, :email, :password_hash, NULL, :role)'
-                    );
-                    $stmt->execute([
-                        'name'          => $name,
-                        'email'         => $email,
-                        'password_hash' => $hash,
-                        'role'          => 'customer', // role is NEVER taken from the client
-                    ]);
-
-                    $userId = (int) $pdo->lastInsertId();
-                    record_funnel_event($pdo, 'signup');
-
-                    if (!send_email_verification($pdo, $userId, $email, $name)) {
+                    $isNew = pending_registration_find($pdo, $email) === null;
+                    $result = pending_registration_save($pdo, $name, $email, password_hash($password, PASSWORD_DEFAULT));
+                    if ($result === 'failed') {
                         error_log('TravelEase: verification email not sent after registration.');
-                    } else {
-                        // Starts the 60-second resend cooldown, so the
-                        // "Resend" button cannot fire a second email at once.
-                        reserve_email_verification_resend($pdo, $userId, client_ip() ?? '0.0.0.0');
+                    }
+                    if ($isNew) {
+                        record_funnel_event($pdo, 'signup');
                     }
                     $registered = true;
-
                 } catch (PDOException $e) {
                     error_log('TravelEase registration failed (database code ' . (int) ($e->errorInfo[1] ?? 0) . ').');
                     $errors[] = 'Something went wrong while creating your account. Please try again.';
@@ -128,8 +121,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <main class="auth-container" id="main-content">
         <?php if ($checkEmail !== null): ?>
             <h1>Check your email</h1>
-            <p>We sent a verification link to <strong><?= htmlspecialchars($checkEmail, ENT_QUOTES, 'UTF-8') ?></strong>. Open it to activate your account, then sign in. The link works once and expires in 24 hours.</p>
-            <p class="auth-hint">Can't find it? Check your spam or promotions folder. If this email already has an account, just sign in.</p>
+            <p>We sent an email to <strong><?= htmlspecialchars($checkEmail, ENT_QUOTES, 'UTF-8') ?></strong>.</p>
+            <ul class="auth-steps">
+                <li><strong>New to TravelEase?</strong> It has a verification link. Your account is created when you open it. The link works once and expires in 24 hours.</li>
+                <li><strong>Already have an account with this email?</strong> It tells you so, with how to sign in or reset your password. No second account is made.</li>
+            </ul>
+            <p class="auth-hint">Can't find it? Check your spam or promotions folder.</p>
 
             <form method="post" action="/auth/resend_verification.php" data-submit-once class="auth-resend-form">
                 <?= csrf_field() ?>
@@ -160,18 +157,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                    value="<?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?>">
 
             <label for="email">Email</label>
-            <input type="email" id="email" name="email" required maxlength="254" autocomplete="email" data-email-typo
+            <input type="email" id="email" name="email" required maxlength="254" autocomplete="email" data-email-typo data-min-local="3"
                    data-label="Email" data-hint="We'll send a verification link here."
                    value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>">
 
             <label for="password">Password</label>
-            <input type="password" id="password" name="password" required minlength="<?= PASSWORD_MIN_LENGTH ?>"
+            <input type="password" id="password" name="password" required minlength="<?= PASSWORD_MIN_LENGTH ?>" data-strength data-name-source="name" data-email-source="email"
                    data-rule="password" data-label="Password" data-differs="email" autocomplete="new-password"
                    data-hint="<?= PASSWORD_MIN_LENGTH ?>–<?= PASSWORD_MAX_BYTES ?> characters, with at least one letter and one number.">
 
             <label for="confirm_password">Confirm password</label>
-            <input type="password" id="confirm_password" name="confirm_password" required
+            <input type="password" id="confirm_password" name="confirm_password" required data-no-paste
                    data-match="password" data-label="Confirm password" autocomplete="new-password">
+
+            <?= captcha_field('register') ?>
 
             <p class="auth-agreement" data-show-when-valid hidden>
                 By creating an account, you agree to the TravelEase

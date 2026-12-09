@@ -29,9 +29,9 @@ async function signIn(browser, email, password = 'pass1234') {
        (4,'Ada','ada@example.com','${hash}',UTC_TIMESTAMP(),'admin',0),
        (5,'Cy','cy@example.com','${hash}',UTC_TIMESTAMP(),'customer',1),
        (6,'Dee','dee@example.com','${hash}',UTC_TIMESTAMP(),'customer',0);
-       INSERT INTO trips (id,user_id,name,destination,start_date,end_date,status,time_zone,budget_currency) VALUES
-         (1,1,'Siargao Surf','Siargao','${day(1)}','${day(3)}','planning','Asia/Manila','PHP'),
-         (2,1,'Past Baguio','Baguio','${day(-3)}','${day(0)}','completed','Asia/Manila','PHP');
+       INSERT INTO trips (id,user_id,name,destination,start_date,end_date,status,time_zone,budget_currency,budget_amount) VALUES
+         (1,1,'Siargao Surf','Siargao','${day(1)}','${day(3)}','planning','Asia/Manila','PHP',20000),
+         (2,1,'Past Baguio','Baguio','${day(-3)}','${day(0)}','completed','Asia/Manila','PHP',8000);
        INSERT INTO trip_memberships (trip_id,user_id,role) VALUES (1,1,'owner'),(1,2,'editor'),(1,3,'viewer'),(2,1,'owner'),(2,2,'editor');
        INSERT INTO trip_references (id,trip_id,created_by,title,kind,start_date,status,visibility)
          VALUES (1,1,1,'Island hopping boat','booking','${day(2)}','pending','private');
@@ -118,7 +118,8 @@ async function signIn(browser, email, password = 'pass1234') {
   await guest.goto(BASE + '/auth/register.php');
   await guest.fill('#name', 'Eli Santos'); await guest.fill('#email', 'eli99@example.com');
   await guest.fill('#password', 'eli99@example.com'); await guest.locator('#password').blur();
-  ok((await guest.locator('form').innerText()).includes('must not be the same as your email address'), 'sign-up warns when the password equals the email');
+  const pwMsg = await guest.locator('form').innerText();
+  ok(pwMsg.includes('must not be the same as your email address') || pwMsg.includes('must not contain your name or email name'), 'sign-up warns when the password equals the email');
   const server = execSync(`php -r 'require "includes/validation.php"; echo validate_password("Eli99@example.com", "eli99@example.com") ?? "ok";'`).toString();
   ok(server.includes('must not be the same'), 'server refuses a password equal to the email');
 

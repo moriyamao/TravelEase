@@ -14,6 +14,21 @@ if (is_logged_in()) {
 }
 require_once __DIR__ . '/../includes/funnel.php';
 funnel_count_view('landing_view');
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/site_feedback.php';
+// Ratings and news for visitors (consultation item 1). The page still
+// works if the database is unreachable.
+$siteRating = ['count' => 0]; $siteReviews = []; $siteUpdates = [];
+try {
+    $landingPdo = get_db_connection();
+    $siteRating = site_rating_summary($landingPdo);
+    $siteReviews = array_values(array_filter(site_recent_reviews($landingPdo, 10), fn($r) => $r['comment'] !== null && (int) $r['rating'] >= 4));
+    $siteReviews = array_slice($siteReviews, 0, 3);
+    $siteUpdates = site_recent_updates($landingPdo, 3);
+} catch (Throwable $e) {
+    error_log('TravelEase: landing ratings unavailable (' . get_class($e) . ').');
+}
+$lh = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -154,6 +169,30 @@ funnel_count_view('landing_view');
             </ol>
         </section>
 
+        <section class="landing-section landing-community" id="ratings" aria-labelledby="ratings-heading">
+            <p class="landing-kicker">Travelers &amp; news</p>
+            <h2 id="ratings-heading"><?php if ($siteRating['count'] > 0): ?>Rated <?= $lh(number_format($siteRating['average'], 1)) ?> out of 5 by <?= (int) $siteRating['count'] ?> traveler<?= $siteRating['count'] === 1 ? '' : 's' ?><?php else: ?>What's new on TravelEase<?php endif; ?></h2>
+            <div class="landing-community-grid">
+                <div>
+                    <?php if ($siteRating['count'] > 0): ?><p class="landing-stars"><?= star_text((float) $siteRating['average']) ?></p><?php endif; ?>
+                    <?php foreach ($siteReviews as $r): ?>
+                        <blockquote class="landing-review"><p>“<?= $lh(mb_strimwidth($r['comment'], 0, 220, '…')) ?>”</p><footer><?= star_text((float) $r['rating']) ?> <?= $lh($r['display_name']) ?></footer></blockquote>
+                    <?php endforeach; ?>
+                    <?php if (!$siteReviews): ?><p>Reviews from travelers will appear here.</p><?php endif; ?>
+                </div>
+                <div>
+                    <h3>Latest updates</h3>
+                    <?php if (!$siteUpdates): ?><p>News about new features will appear here.</p><?php endif; ?>
+                    <ul class="landing-updates">
+                        <?php foreach ($siteUpdates as $u): ?>
+                            <li><span><?= $lh(date('M j, Y', strtotime($u['created_at'] . ' UTC'))) ?></span><strong><?= $lh($u['title']) ?></strong><p><?= $lh(mb_strimwidth($u['body'], 0, 160, '…')) ?></p></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+            </div>
+            <p><a class="landing-link" href="/public/feedback.php">See all ratings and updates →</a></p>
+        </section>
+
         <section class="landing-final" aria-labelledby="final-heading">
             <h2 id="final-heading">Your next trip is waiting.</h2>
             <p>Create a free account and plan your first trip today.</p>
@@ -166,7 +205,7 @@ funnel_count_view('landing_view');
 
     <footer class="landing-footer">
         <p>TravelEase is a trip planner. It does not take payments or book flights or hotels.</p>
-        <p><a href="/public/information.php">Terms, privacy, AI and services</a></p>
+        <p><a href="/public/information.php">Terms, privacy, AI and services</a> · <a href="/public/feedback.php">Ratings &amp; updates</a></p>
     </footer>
 </body>
 </html>
