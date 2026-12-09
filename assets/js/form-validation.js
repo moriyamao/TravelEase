@@ -15,6 +15,7 @@
  *   data-strength                  password: show a strength meter under the field
  *   data-no-paste                  pasting and dropping text are blocked (confirm password)
  *   Every password field gets a Show/Hide button.
+ *   Required fields get a red asterisk after their label; error text has no marker.
  *   data-after="other-field-id"    date on or after that field's date
  *   data-start-time="field-id"     end time: needs that start time and must be later
  *   data-rule="latitude" | "longitude"  -90..90 / -180..180
@@ -513,7 +514,41 @@
         input.addEventListener('drop', note);
     }
 
+    // Required fields get an asterisk after their label (and radio groups
+    // after their legend). Screen readers already hear "required" from the
+    // field itself, so the mark is hidden from them.
+    function markRequired() {
+        var mark = function (el) {
+            if (!el || el.querySelector('.required-mark')) return;
+            var star = document.createElement('span');
+            star.className = 'required-mark';
+            star.setAttribute('aria-hidden', 'true');
+            star.textContent = '*';
+            el.appendChild(star);
+        };
+        document.querySelectorAll('input[required], select[required], textarea[required]').forEach(function (field) {
+            if (field.type === 'hidden' || field.type === 'checkbox') return;
+            if (field.type === 'radio') {
+                var fs = field.closest('fieldset');
+                mark(fs && fs.querySelector('legend'));
+                return;
+            }
+            Array.prototype.forEach.call(field.labels || [], mark);
+        });
+        // Explain the asterisk once at the top of each validated form that has one.
+        document.querySelectorAll('form[data-live-validate]').forEach(function (form) {
+            if (!form.querySelector('.required-mark') || form.querySelector('.required-note')) return;
+            var note = document.createElement('p');
+            note.className = 'required-note';
+            note.innerHTML = '<span class="required-mark" aria-hidden="true">*</span>Required';
+            var first = form.querySelector('label, fieldset');
+            while (first && first.parentNode !== form) first = first.parentNode;   // top level of the form
+            form.insertBefore(note, first || form.firstChild);
+        });
+    }
+
     function init() {
+        markRequired();
         document.querySelectorAll('input[type="password"]').forEach(addPasswordToggle);
         document.querySelectorAll('input[data-strength]').forEach(addStrengthMeter);
         document.querySelectorAll('input[data-no-paste]').forEach(blockPaste);
