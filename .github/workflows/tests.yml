@@ -83,10 +83,13 @@ jobs:
           REMINDER_JOB_SECRET=ci_reminder_secret_0123456789abcdef0123
           GEOIP_API_URL=http://127.0.0.1:8097
           CLIENT_IP_SOURCE=none
+          GROQ_API_KEY=ci-fake-key
+          GROQ_API_URL=http://127.0.0.1:8096
           ENV
           python3 tests/e2e/fake_mail.py "$E2E_MAIL_LOG" &
           python3 tests/e2e/fake_storage.py &
           python3 tests/e2e/fake_geoip.py &
+          python3 tests/e2e/fake_groq.py &
           php -S localhost:8000 -t . > work/e2e/php.log 2>&1 &
           for i in $(seq 1 20); do curl -fs -o /dev/null http://localhost:8000/public/index.php && break; sleep 1; done
 

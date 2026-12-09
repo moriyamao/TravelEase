@@ -1,5 +1,5 @@
 const { chromium } = require('playwright');
-const { BASE, SHOTS, MAIL, STORAGE_KEYS, OUT, sql, passwordHash } = require('./lib.cjs');
+const { BASE, SHOTS, MAIL, STORAGE_KEYS, OUT, sql, passwordHash, solveCaptcha } = require('./lib.cjs');
 const fs = require('fs');
 const results = [];
 function ok(cond, msg) { results.push((cond ? 'PASS ' : 'FAIL ') + msg); }
@@ -58,8 +58,11 @@ const mails = () => fs.readFileSync(MAIL, 'utf8').trim().split('\n').filter(Bool
   ok(await page.locator('#password').isDisabled(), 'typo blocks the next field');
   await page.click('#email-feedback .field-fix');
   ok((await page.inputValue('#email')) === 'juan@gmail.com', 'one tap fixes the typo');
-  const typoCsrf = await page.locator('input[name=csrf_token]').first().inputValue();
-  const typoPost = await page.request.post(BASE + '/auth/register.php', { form: { csrf_token: typoCsrf, name: 'Juan Dela Cruz', email: 'juan@gmail.con', password: 'abcdefg1', confirm_password: 'abcdefg1' } });
+  // A separate session, so this direct POST does not use up this page's security check.
+  const typoPage = await (await browser.newContext()).newPage();
+  await typoPage.goto(BASE + '/auth/register.php');
+  const typoCsrf = await typoPage.locator('input[name=csrf_token]').first().inputValue();
+  const typoPost = await typoPage.request.post(BASE + '/auth/register.php', { form: { csrf_token: typoCsrf, name: 'Juan Dela Cruz', email: 'juan@gmail.con', password: 'abcdefg1', confirm_password: 'abcdefg1' } });
   ok((await typoPost.text()).includes('Did you mean juan@gmail.com?'), 'server also refuses gmail.con');
   await page.fill('#email', 'juan@example.com');
   await page.fill('#password', 'abcdefgh');
@@ -71,6 +74,8 @@ const mails = () => fs.readFileSync(MAIL, 'utf8').trim().split('\n').filter(Bool
   ok(await create.isDisabled(), 'create still disabled with mismatch');
   await page.screenshot({ path: SHOTS + '/register-errors.png' });
   await page.fill('#confirm_password', 'abcdefg1');
+  ok(await create.isDisabled(), 'create still disabled until the security check is answered');
+  await solveCaptcha(page);
   ok(await create.isEnabled(), 'create enabled when all valid');
   ok(await page.locator('.auth-agreement').isVisible(), 'terms agreement shown once form complete');
   await page.screenshot({ path: SHOTS + '/register-valid.png' });

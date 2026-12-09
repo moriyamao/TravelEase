@@ -1,5 +1,5 @@
 const { chromium } = require('playwright');
-const { BASE, SHOTS, MAIL, STORAGE_KEYS, OUT, sql, passwordHash } = require('./lib.cjs');
+const { BASE, SHOTS, MAIL, STORAGE_KEYS, OUT, sql, passwordHash, solveCaptcha } = require('./lib.cjs');
 const fs = require('fs');
 const { execSync } = require('child_process');
 const results = []; const ok = (c, m) => results.push((c ? 'PASS ' : 'FAIL ') + m);
@@ -21,7 +21,8 @@ const lastLink = (re) => { const m = mails().reverse().find(x => re.test(x.textC
   await p.goto(BASE + '/auth/register.php');
   await p.fill('#name', 'Maria Santos'); await p.fill('#email', 'maria@example.com');
   await p.fill('#password', 'oldpass123'); await p.fill('#confirm_password', 'oldpass123');
-  await p.click('button[type=submit]'); await p.waitForLoadState();
+  await solveCaptcha(p);
+  await p.click('form[action="/auth/register.php"] button[type=submit]'); await p.waitForLoadState();
   await p.goto(lastLink(/http\S+verify_email\.php\?token=[a-f0-9]{64}/));
 
   // Login page has forgot link
@@ -32,11 +33,11 @@ const lastLink = (re) => { const m = mails().reverse().find(x => re.test(x.textC
   await p.click('a[href="/auth/forgot_password.php"]'); await p.waitForURL(/forgot_password/); await p.waitForLoadState();
   const send = p.locator('form button[type=submit]');
   ok(await send.isDisabled(), 'forgot: button disabled when empty');
-  await p.fill('#email', 'ghost@example.com'); await send.click(); await p.waitForLoadState();
+  await p.fill('#email', 'ghost@example.com'); await solveCaptcha(p); await send.click(); await p.waitForLoadState();
   const ghostMsg = await p.locator('.success-message').innerText();
   ok(ghostMsg.includes('If an account uses'), 'forgot: generic message for unknown email');
   ok(!mails().some(m => m.to[0].email === 'ghost@example.com'), 'forgot: no email to unknown address');
-  await p.fill('#email', 'maria@example.com'); await p.click('form button[type=submit]'); await p.waitForLoadState();
+  await p.fill('#email', 'maria@example.com'); await solveCaptcha(p); await p.click('form button[type=submit]'); await p.waitForLoadState();
   const resetLink = lastLink(/http\S+reset_password\.php\?token=[a-f0-9]{64}/);
   ok(!!resetLink, 'forgot: reset email sent to real account');
   await p.screenshot({ path: SHOTS + '/forgot-sent.png' });

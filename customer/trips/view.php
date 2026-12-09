@@ -55,6 +55,8 @@ if (!$trip) {
 
 $recommendations = [];
 $recommendationError = null;
+$feasibility = null;
+$ideaSet = '';
 $interests = '';
 $pace = 'balanced';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'recommend' && $canEditItinerary) {
@@ -62,13 +64,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'recom
     $pace = is_string($_POST['pace'] ?? null) ? $_POST['pace'] : 'balanced';
     if (!csrf_verify($_POST['csrf_token'] ?? null)) {
         $recommendationError = 'Your session expired. Reload the page and try again.';
-    } elseif (mb_strlen($interests) > 120 || !in_array($pace, ['relaxed', 'balanced', 'packed'], true)) {
+    } elseif (mb_strlen($interests) > 120 || !isset(TRIP_PACES[$pace])) {
         $recommendationError = 'Please enter up to 120 characters of interests and choose a valid pace.';
     } elseif (reserve_trip_recommendation($pdo, (int) current_user_id()) > 0) {
         $recommendationError = 'Please wait a moment before requesting more ideas.';
     } else {
-        $result = trip_recommendations($trip, $interests, $pace);
+        // The AI plans for everyone on the trip and within the budget left
+        // after the activities already planned (consultation items 9A, 12).
+        $stmt = $pdo->prepare('SELECT 1 + (SELECT COUNT(*) FROM trip_memberships WHERE trip_id = :t1 AND role IN (\'editor\', \'commenter\', \'viewer\')),
+                                      (SELECT COALESCE(SUM(estimated_cost), 0) FROM itinerary_items WHERE trip_id = :t2)');
+        $stmt->execute(['t1' => $tripId, 't2' => $tripId]);
+        [$travelerCount, $plannedCost] = $stmt->fetch(PDO::FETCH_NUM);
+        $result = trip_recommendations($trip, $interests, $pace, (int) $travelerCount, (float) $plannedCost);
         $recommendations = $result['ideas'];
+        $feasibility = $result['feasibility'];
+        if ($recommendations) {
+            // Kept on the server: adding an idea takes only its day from the
+            // form, so title, place, time and cost cannot be edited (item 11).
+            $ideaSet = bin2hex(random_bytes(8));
+            $_SESSION['trip_ideas'][$tripId] = ['set' => $ideaSet, 'ideas' => $recommendations, 'at' => time()];
+        }
         audit_log($pdo, 'ai_trip_ideas', [
             'trip_id' => $tripId, 'target_type' => 'trip', 'target_id' => $tripId,
             'outcome' => $result['error'] ? 'failed' : 'success',
@@ -736,7 +751,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                 <span><span class="assist-tool-title">Ideas for <?= $h($trip['destination']) ?></span><span class="assist-tool-sub">Suggested activities you can edit, then add</span></span>
                             </summary>
                             <div class="assist-tool-body">
-                                <p class="assist-privacy">Place details may be inaccurate; check them before you go. Your destination, dates, budget, interests, and pace are sent to the AI service for this request.</p>
+                                <p class="assist-privacy">Place details may be inaccurate; check them before you go. Your destination, dates, budget, number of travelers, planned costs, interests, and pace are sent to the AI service for this request.</p>
                                 <form class="ideas-request" method="post" action="/customer/trips/view.php?id=<?= (int) $trip['id'] ?>#trip-ideas" novalidate data-live-validate>
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="recommend">
@@ -746,12 +761,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                             <input id="trip-interests" name="interests" maxlength="120" data-label="Interests" data-hint="Optional. Up to 120 characters." placeholder="Art, food, nature..." value="<?= $h($interests) ?>">
                                         </div>
                                         <div>
-                                            <label for="trip-pace">Travel pace</label>
-                                            <select id="trip-pace" name="pace">
-                                                <option value="relaxed" <?= $pace === 'relaxed' ? 'selected' : '' ?>>Relaxed</option>
-                                                <option value="balanced" <?= $pace === 'balanced' ? 'selected' : '' ?>>Balanced</option>
-                                                <option value="packed" <?= $pace === 'packed' ? 'selected' : '' ?>>Packed</option>
-                                            </select>
+                                            <?= render_pace_options($pace) ?>
                                         </div>
                                     </div>
                                     <button type="submit" class="btn-primary">Suggest activities</button>
@@ -759,21 +769,18 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                 <?php if ($recommendationError): ?>
                                     <p class="notice notice-error" role="alert"><?= $h($recommendationError) ?></p>
                                 <?php endif; ?>
+                                <?= render_feasibility($feasibility, $trip['budget_currency']) ?>
                                 <?php if ($recommendations): ?>
                                     <div class="idea-grid">
                                         <?php foreach ($recommendations as $index => $idea): ?>
                                             <form class="idea-card" method="post" action="/customer/trips/itinerary_add.php" novalidate data-live-validate>
                                                 <?= csrf_field() ?>
                                                 <input type="hidden" name="trip_id" value="<?= (int) $trip['id'] ?>">
+                                                <input type="hidden" name="idea_set" value="<?= $h($ideaSet) ?>">
+                                                <input type="hidden" name="idea" value="<?= (int) $index ?>">
                                                 <p class="eyebrow">AI suggestion <?= $index + 1 ?></p>
-                                                <label for="idea-title-<?= $index ?>">Activity</label>
-                                                <input id="idea-title-<?= $index ?>" name="title" maxlength="150" required value="<?= $h($idea['title']) ?>">
-                                                <label for="idea-date-<?= $index ?>">Day</label>
-                                                <input id="idea-date-<?= $index ?>" type="date" name="item_date" min="<?= $h($trip['start_date']) ?>" max="<?= $h($trip['end_date']) ?>" required value="<?= $h($idea['date']) ?>">
-                                                <label for="idea-location-<?= $index ?>">Place</label>
-                                                <input id="idea-location-<?= $index ?>" name="location" maxlength="150" value="<?= $h($idea['location']) ?>">
-                                                <label for="idea-notes-<?= $index ?>">Why this place?</label>
-                                                <textarea id="idea-notes-<?= $index ?>" name="notes" rows="2" maxlength="2000"><?= $h($idea['notes']) ?></textarea>
+                                                <?= render_idea_details($idea, $trip['budget_currency']) ?>
+                                                <?= render_idea_day_select('idea-date-' . $index, 'item_date', $trip, $idea['date']) ?>
                                                 <button type="submit" class="btn-secondary btn-sm">Add to itinerary</button>
                                             </form>
                                         <?php endforeach; ?>

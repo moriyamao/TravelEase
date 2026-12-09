@@ -64,6 +64,7 @@ try {
 
     if ($user) {
        record_login_event($pdo, (int) $user['id'], 'google', 'success');
+       record_last_login($pdo, (int) $user['id']);
        log_in_user((int) $user['id'], $user['role'], $user['name'], $user['email']);
         echo json_encode(['redirect' => '/includes/redirect_dashboard.php']);
         exit;
@@ -85,18 +86,24 @@ try {
     //    Google already verified this email (checked above), so the
     //    account counts as verified, e.g. for trip invitations.
     $stmt = $pdo->prepare(
-        'INSERT INTO users (name, email, email_verified_at, password_hash, google_subject, role)
-         VALUES (:name, :email, UTC_TIMESTAMP(), NULL, :sub, :role)'
+        'INSERT INTO users (name, email, email_verified_at, password_hash, google_subject, role, registration_ip)
+         VALUES (:name, :email, UTC_TIMESTAMP(), NULL, :sub, :role, :ip)'
     );
     $stmt->execute([
         'name'  => $name,
         'email' => $email,
         'sub'   => $sub,
         'role'  => 'customer',
+        'ip'    => reported_client_ip()['ip'],
     ]);
+    // A password sign-up for this address that was never verified is no
+    // longer needed: Google has verified the address.
+    $stmt = $pdo->prepare('DELETE FROM pending_registrations WHERE email = :email AND verified_at IS NULL');
+    $stmt->execute(['email' => $email]);
 
     $newUserId = (int) $pdo->lastInsertId();
     record_login_event($pdo, $newUserId, 'google', 'success');
+    record_last_login($pdo, $newUserId);
     record_funnel_event($pdo, 'signup');
     record_funnel_event($pdo, 'email_verified');   // Google already verified the address
     log_in_user($newUserId, 'customer', $name, $email);

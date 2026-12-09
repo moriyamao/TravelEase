@@ -21,6 +21,7 @@ $navItems = [
     'customer' => [
         'trips' => ['/customer/dashboard.php', 'My trips'],
         'notifications' => ['/customer/notifications.php', 'Notifications'],
+        'feedback' => ['/public/feedback.php', 'Feedback'],
         'profile' => ['/profile.php', 'Profile'],
     ],
     'staff' => [
@@ -31,7 +32,9 @@ $navItems = [
     'admin' => [
         'admin-home' => ['/admin/dashboard.php', 'Users'],
         'insights' => ['/admin/insights.php', 'Insights'],
+        'pending' => ['/admin/pending.php', 'Pending sign-ups'],
         'audit' => ['/admin/audit.php', 'Audit log'],
+        'feedback' => ['/public/feedback.php', 'Updates'],
         'profile' => ['/profile.php', 'Profile'],
     ],
 ][$navRole] ?? [];
@@ -53,3 +56,10 @@ $navHome = dashboard_path_for_role($navRole);
         </nav>
     </div>
 </header>
+<?php if (is_logged_in()): ?>
+<div class="idle-warning" id="idle-warning" role="alertdialog" aria-live="assertive" aria-labelledby="idle-warning-text" hidden>
+    <p id="idle-warning-text">You will be signed out in <strong data-idle-seconds>30</strong> seconds because of inactivity.</p>
+    <button type="button" class="btn-primary btn-sm" data-idle-stay>Stay signed in</button>
+</div>
+<script src="/assets/js/idle-timeout.js" data-idle="<?= (int) SESSION_IDLE_SECONDS ?>" defer></script>
+<?php endif; ?>

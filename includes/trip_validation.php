@@ -146,6 +146,24 @@ function validate_money_amount(string $amount, string $fieldLabel): ?string
     return null;
 }
 
+/** Smallest trip budget, in the trip's currency (₱100 for a peso trip). */
+const TRIP_BUDGET_MIN = 100;
+
+/** The trip budget is required and at least TRIP_BUDGET_MIN; the AI plans around it. */
+function validate_trip_budget(string $amount): ?string
+{
+    if ($amount === '') {
+        return 'Trip budget is required. Enter at least ' . TRIP_BUDGET_MIN . '.';
+    }
+    if ($err = validate_money_amount($amount, 'Trip budget')) {
+        return $err;
+    }
+    if ((float) $amount < TRIP_BUDGET_MIN) {
+        return 'Trip budget must be at least ' . TRIP_BUDGET_MIN . ' (for example ₱' . TRIP_BUDGET_MIN . ').';
+    }
+    return null;
+}
+
 /** Accepts "25,000.50" as typed and returns "25000.50" for validation and storage. */
 function normalize_money_input(string $amount): string
 {

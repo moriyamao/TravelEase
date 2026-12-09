@@ -30,6 +30,10 @@ body { background-image: none; }
     box-shadow: none;
 }
 input:focus, select:focus, textarea:focus { border-color: var(--ink); box-shadow: none; }
+/* tokens.css removes the outline on focused fields, and that rule outranks the
+   zero-specificity :where() ring above, so keyboard users saw only a border
+   change. Give fields the same visible ring when focused from the keyboard. */
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .skip-link { position: absolute; left: 1rem; top: -4rem; z-index: 100; padding: .7rem 1rem; border-radius: var(--radius-sm); background: var(--ink); color: #fff; font-weight: 700; text-decoration: none; }
 .skip-link:focus { top: 1rem; }
 main[tabindex="-1"]:focus { outline: none; }
@@ -150,7 +154,7 @@ main[tabindex="-1"]:focus { outline: none; }
 .field-feedback:empty { display: none; }
 .field-hint-text { color: var(--ink-muted); }
 .field-error { color: var(--caution); font-weight: 600; }
-.field-error::before { content: "! "; font-weight: 700; }
+.field-error::before { content: "* "; font-weight: 700; }
 input.is-invalid, select.is-invalid, textarea.is-invalid { border-color: var(--caution) !important; background-color: #fffafa; }
 input.is-valid, textarea.is-valid { border-color: var(--route) !important; }
 input.is-locked, select.is-locked, textarea.is-locked { background-color: var(--paper-deep) !important; cursor: not-allowed; opacity: .6; }
@@ -161,3 +165,85 @@ button:disabled, button[aria-disabled="true"], input[type="submit"]:disabled { o
 .auth-agreement a { font-weight: 600; }
 .field-fix { margin-left: .2rem; padding: .1rem .55rem; border: 1px solid var(--caution); border-radius: 999px; background: var(--paper-white); color: var(--caution); font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
 .field-fix:hover { background: var(--caution-bg); }
+
+/* Password Show/Hide button and strength meter */
+.password-wrap { position: relative; }
+.password-wrap input { padding-right: 4.5rem !important; }
+.password-toggle { position: absolute; right: .4rem; top: 50%; transform: translateY(-50%); padding: .3rem .6rem; border: 1px solid var(--line-dark, #c6bdaa); border-radius: 6px; background: var(--paper-white, #fffefb); color: var(--ink, #172b42); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; min-height: 32px; }
+.password-toggle:hover { background: var(--paper-deep, #efe9dc); }
+.strength-meter { display: flex; align-items: center; gap: .6rem; margin-top: .35rem; font-size: .8rem; color: var(--ink-muted, #5b6470); min-height: 1.2em; }
+.strength-meter:not([data-score]) .strength-bar, .strength-meter[data-score=""] .strength-bar { visibility: hidden; }
+.strength-bar { flex: 0 0 120px; height: 6px; border-radius: 3px; background: var(--line, #ddd7ca); overflow: hidden; }
+.strength-bar span { display: block; height: 100%; width: 0; transition: width .2s; background: #b42318; }
+.strength-meter[data-score="2"] .strength-bar span { background: #c77c02; }
+.strength-meter[data-score="3"] .strength-bar span { background: #2f7d4f; }
+.strength-meter[data-score="4"] .strength-bar span { background: #1d6b3f; }
+.paste-hint { color: var(--caution, #b13c32); }
+
+/* Security check (CAPTCHA) */
+.captcha-box { margin: .8rem 0 .2rem; padding: .7rem .8rem; border: 1px dashed var(--line-dark, #c6bdaa); border-radius: 8px; background: var(--paper-deep, #f6f2e8); }
+.captcha-box label { margin-top: 0 !important; font-weight: 600; }
+.captcha-box input { max-width: 8rem; }
+.auth-steps { margin: .4rem 0 1rem; padding-left: 1.1rem; line-height: 1.55; }
+.auth-steps li + li { margin-top: .4rem; }
+
+/* Idle sign-out warning */
+.idle-warning { position: fixed; right: 1rem; bottom: 1rem; z-index: 1000; max-width: 22rem; padding: .9rem 1rem; border: 1px solid var(--line-dark, #c6bdaa); border-radius: 12px; background: var(--paper-white, #fffefb); box-shadow: 0 10px 30px rgba(23, 43, 66, .18); }
+.idle-warning[hidden] { display: none; }
+.idle-warning p { margin: 0 0 .6rem; }
+
+/* AI ideas (read-only except the day) and the realism check */
+.idea-title { margin: .2rem 0 .5rem; font-size: 1.05rem; }
+.idea-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .3rem .8rem; margin: 0 0 .5rem; }
+.idea-facts dt { font-size: .75rem; color: var(--ink-muted, #5b6470); text-transform: uppercase; letter-spacing: .04em; }
+.idea-facts dd { margin: 0; font-weight: 600; }
+.idea-notes { margin: 0 0 .4rem; color: var(--ink-muted, #5b6470); }
+.feasibility { margin: 1rem 0; padding: .9rem 1rem; border-radius: 10px; border: 1px solid var(--line, #ddd7ca); border-left-width: 5px; }
+.feasibility.is-realistic { border-left-color: #2f7d4f; background: #f0f7f2; }
+.feasibility.is-unrealistic { border-left-color: #b42318; background: #fdf1ef; }
+.feasibility p { margin: .2rem 0 .4rem; }
+.feasibility-facts { margin: .2rem 0 .4rem; padding-left: 1.1rem; }
+.pace-options .pace-option small { display: block; font-weight: 400; color: var(--ink-muted, #5b6470); }
+.app-page .pace-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5rem; border: 0; padding: 0; margin: .4rem 0 .8rem; min-width: 0; }
+.app-page .pace-options legend { padding: 0 0 .45rem; font-size: .85rem; font-weight: 700; }
+.app-page .pace-option { display: flex; align-items: flex-start; gap: .45rem; margin: 0; padding: .7rem .65rem; border: 1px solid var(--line, #ddd7ca); border-radius: 9px; cursor: pointer; font-size: .85rem; }
+.app-page .pace-option:has(input:checked) { border-color: var(--stamp, #bd4d28); background: #faf0e9; }
+.app-page .pace-option small { margin-top: .25rem; font-size: .78rem; line-height: 1.45; }
+
+/* Ratings, reviews and updates */
+.stars { color: #c77c02; letter-spacing: .05em; white-space: nowrap; }
+.stars-off { color: var(--line-dark, #c6bdaa); }
+.rating-big { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; font-size: 1.1rem; }
+.rating-big strong { font-size: 2rem; }
+.rating-bars { list-style: none; padding: 0; margin: .5rem 0 0; max-width: 420px; }
+.rating-bars li { display: grid; grid-template-columns: 4.5rem 1fr 2rem; gap: .6rem; align-items: center; font-size: .85rem; margin: .2rem 0; }
+.rating-bar { height: 8px; border-radius: 4px; background: var(--line, #ddd7ca); overflow: hidden; }
+.rating-bar span { display: block; height: 100%; background: #c77c02; }
+.star-input { display: inline-flex; flex-direction: row-reverse; justify-content: flex-end; gap: .2rem; border: 0; padding: 0; margin: .2rem 0 .6rem; }
+.star-input legend { width: 100%; font-weight: 700; font-size: .85rem; margin-bottom: .3rem; }
+.star-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.star-input label { margin: 0 !important; font-size: 2rem; line-height: 1; color: var(--line-dark, #c6bdaa); cursor: pointer; }
+.star-input input:checked ~ label, .star-input label:hover, .star-input label:hover ~ label { color: #c77c02; }
+.star-input input:focus-visible + label { outline: 3px solid var(--focus, #1b5fd1); outline-offset: 2px; }
+.review-list, .update-list { list-style: none; padding: 0; margin: 0; }
+.review, .update { padding: .8rem 0; border-bottom: 1px solid var(--line, #ddd7ca); }
+.review.is-hidden { opacity: .6; }
+.review-head { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: 0 0 .3rem; }
+.review-body { margin: 0; }
+.update h3 { margin: .1rem 0 .3rem; font-size: 1.05rem; }
+.update-date { margin: 0; font-size: .8rem; color: var(--ink-muted, #5b6470); }
+.update-form { margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line, #ddd7ca); }
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .6rem; list-style: none; padding: 0; margin: .5rem 0 0; }
+.badge { padding: .7rem .8rem; border: 1px solid var(--line, #ddd7ca); border-radius: 10px; }
+.badge.is-earned { border-color: #c77c02; background: #fff8ec; }
+.badge:not(.is-earned) { opacity: .55; }
+.badge strong { display: block; }
+.badge small { color: var(--ink-muted, #5b6470); }
+.landing-community-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; text-align: left; }
+.landing-review { margin: 0 0 1rem; padding: .8rem 1rem; border-left: 4px solid #c77c02; background: rgba(255, 255, 255, .6); border-radius: 0 10px 10px 0; }
+.landing-review p { margin: 0 0 .4rem; }
+.landing-review footer { font-size: .85rem; }
+.landing-updates { list-style: none; padding: 0; margin: 0; }
+.landing-updates li { margin: 0 0 .8rem; }
+.landing-updates span { display: block; font-size: .8rem; opacity: .75; }
+.landing-updates p { margin: .2rem 0 0; }

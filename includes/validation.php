@@ -43,7 +43,15 @@ function normalize_email(string $email): string
     return mb_strtolower(trim($email));
 }
 
-function validate_email_format(string $email): ?string
+/** Fewest characters allowed before the @ in a new email address. */
+const EMAIL_MIN_LOCAL_LENGTH = 3;
+
+/**
+ * $newAddress: true when the address is being registered or changed to; it
+ * must then have at least EMAIL_MIN_LOCAL_LENGTH characters before the @
+ * (a@gmail.com is refused). Existing accounts can still sign in and reset.
+ */
+function validate_email_format(string $email, bool $newAddress = false): ?string
 {
     $email = trim($email);
 
@@ -55,6 +63,9 @@ function validate_email_format(string $email): ?string
     }
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         return 'Please enter a valid email address.';
+    }
+    if ($newAddress && mb_strlen(strstr($email, '@', true)) < EMAIL_MIN_LOCAL_LENGTH) {
+        return 'Use at least ' . EMAIL_MIN_LOCAL_LENGTH . ' characters before the @ in your email address.';
     }
     if ($suggestion = email_typo_suggestion($email)) {
         return 'Check your email address. Did you mean ' . $suggestion . '?';
@@ -97,8 +108,23 @@ function email_typo_suggestion(string $email): ?string
     return null;
 }
 
-/** $email: the account's email address; a password equal to it is refused. */
-function validate_password(string $password, ?string $email = null): ?string
+/**
+ * Words a password must not contain: each 3+ letter part of the user's name
+ * and the part of the email before the @ (3+ characters).
+ */
+function password_personal_words(?string $email, ?string $name): array
+{
+    $words = [];
+    foreach (preg_split('/[^\p{L}]+/u', mb_strtolower((string) $name)) ?: [] as $w) {
+        if (mb_strlen($w) >= 3) $words[] = $w;
+    }
+    $local = preg_replace('/[^a-z0-9]/', '', strtolower((string) strstr((string) $email, '@', true)));
+    if (strlen($local) >= 3) $words[] = $local;
+    return array_values(array_unique($words));
+}
+
+/** $email, $name: the account's; a password containing them is refused. */
+function validate_password(string $password, ?string $email = null, ?string $name = null): ?string
 {
     if ($password === '') {
         return 'Password is required.';
@@ -114,6 +140,12 @@ function validate_password(string $password, ?string $email = null): ?string
     }
     if ($email !== null && trim($email) !== '' && strcasecmp(trim($password), trim($email)) === 0) {
         return 'Password must not be the same as your email address.';
+    }
+    $lower = mb_strtolower($password);
+    foreach (password_personal_words($email, $name) as $word) {
+        if (str_contains($lower, $word)) {
+            return 'Password must not contain your name or email name ("' . $word . '").';
+        }
     }
     return null;
 }

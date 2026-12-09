@@ -12,4 +12,10 @@ module.exports = {
   OUT,
   sql: q => execSync(`mysql ${process.env.E2E_MYSQL_ARGS || '-uroot'} travelease -N`, { input: q }).toString().trim(),
   passwordHash: () => execSync(`php -r 'echo password_hash("pass1234", PASSWORD_DEFAULT);'`).toString(),
+  // Answers the built-in security check ("What is 7 plus 5?") on the current page.
+  solveCaptcha: async page => {
+    const q = await page.locator('label[for=captcha_answer]').innerText();
+    const m = q.match(/(\d+) (plus|minus) (\d+)/);
+    await page.fill('#captcha_answer', String(m[2] === 'plus' ? +m[1] + +m[3] : +m[1] - +m[3]));
+  },
 };

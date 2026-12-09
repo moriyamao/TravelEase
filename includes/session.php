@@ -9,7 +9,15 @@
  */
 
 // Signed-in sessions end after 30 minutes without user activity.
-const SESSION_IDLE_SECONDS = 1800;
+require_once __DIR__ . '/../config/env.php';
+
+// Idle sign-out after this many seconds without a request. Set
+// SESSION_IDLE_SECONDS (60 to 86400) to change it, for example 120 for a
+// two-minute demo; the default is 30 minutes.
+define('SESSION_IDLE_SECONDS', (static function (): int {
+    $v = filter_var(getenv('SESSION_IDLE_SECONDS'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 60, 'max_range' => 86400]]);
+    return $v === false ? 1800 : $v;
+})());
 
 if (session_status() === PHP_SESSION_NONE) {
     // Render terminates TLS at its proxy and forwards plain HTTP, so HTTPS is

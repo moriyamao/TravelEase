@@ -8,6 +8,7 @@ require_once __DIR__ . '/includes/account_privacy.php';
 require_once __DIR__ . '/includes/account_security.php';
 require_once __DIR__ . '/includes/profile_picture.php';
 require_once __DIR__ . '/includes/signin_history.php';
+require_once __DIR__ . '/includes/site_feedback.php';
 
 // Any logged-in role can manage their own profile -- not role-specific.
 require_login();
@@ -201,7 +202,7 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
             <form method="post" action="/account/email.php" novalidate data-live-validate data-sequential>
                 <?= csrf_field() ?>
                 <label for="new_email">New email</label>
-                <input type="email" id="new_email" name="new_email" required maxlength="254" autocomplete="email" data-email-typo data-label="New email"
+                <input type="email" id="new_email" name="new_email" required maxlength="254" autocomplete="email" data-email-typo data-min-local="3" data-label="New email"
                        data-hint="We'll send a confirmation link to this address. Your email changes only after you open it.">
                 <?php if ((int) $user['has_password'] === 1): ?>
                     <label for="email_current_password">Current password</label>
@@ -223,12 +224,12 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
                     <label for="current_password">Current password</label>
                     <input type="password" id="current_password" name="current_password" required autocomplete="current-password" data-label="Current password">
                     <label for="new_password">New password</label>
-                    <input type="password" id="new_password" name="new_password" required minlength="<?= PASSWORD_MIN_LENGTH ?>"
+                    <input type="password" id="new_password" name="new_password" required minlength="<?= PASSWORD_MIN_LENGTH ?>" data-strength data-name-value="<?= htmlspecialchars((string) $user['name'], ENT_QUOTES, 'UTF-8') ?>" data-email-value="<?= htmlspecialchars((string) $user['email'], ENT_QUOTES, 'UTF-8') ?>"
                            data-rule="password" data-label="New password" autocomplete="new-password"
                            data-differs-value="<?= htmlspecialchars((string) $user['email'], ENT_QUOTES, 'UTF-8') ?>"
                            data-hint="<?= PASSWORD_MIN_LENGTH ?>–<?= PASSWORD_MAX_BYTES ?> characters, with at least one letter and one number.">
                     <label for="confirm_password">Confirm new password</label>
-                    <input type="password" id="confirm_password" name="confirm_password" required
+                    <input type="password" id="confirm_password" name="confirm_password" required data-no-paste
                            data-match="new_password" data-label="Confirm new password" autocomplete="new-password">
                     <p class="field-hint">Changing your password signs you out on other devices.</p>
                     <button type="submit">Change password</button>
@@ -239,6 +240,23 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
                 <p class="field-hint">To add one, <a href="/auth/forgot_password.php?email=<?= rawurlencode($user['email']) ?>">get a password link by email</a>. You can then sign in either way.</p>
             <?php endif; ?>
         </section>
+        <?php if (current_user_role() === 'customer'): ?>
+        <?php $badges = traveler_badges($pdo, (int) current_user_id()); $earned = count(array_filter($badges, fn($b) => $b[2])); ?>
+        <section class="form-card" id="badges" aria-labelledby="badges-heading">
+            <h2 id="badges-heading">Your badges</h2>
+            <p class="field-hint">Rewards for planning with TravelEase. You have earned <?= $earned ?> of <?= count($badges) ?>.</p>
+            <ul class="badge-grid">
+                <?php foreach ($badges as $key => [$label, $description, $isEarned]): ?>
+                    <li class="badge<?= $isEarned ? ' is-earned' : '' ?>" data-badge="<?= htmlspecialchars($key, ENT_QUOTES, 'UTF-8') ?>">
+                        <strong><?= $isEarned ? '★ ' : '' ?><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></strong>
+                        <small><?= htmlspecialchars($description, ENT_QUOTES, 'UTF-8') ?><?= $isEarned ? '' : ' (not yet)' ?></small>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <?php if (!$badges['reviewer'][2]): ?><p><a href="/public/feedback.php#rate">Rate TravelEase</a> to earn the Reviewer badge.</p><?php endif; ?>
+        </section>
+        <?php endif; ?>
+
         <section class="form-card" id="signin-activity" aria-labelledby="signin-heading">
             <h2 id="signin-heading">Sign-in activity</h2>
             <p class="field-hint">Your last 20 sign-in attempts in the past <?= LOGIN_EVENT_RETENTION_DAYS ?> days. If you don't recognize one, change your password.</p>

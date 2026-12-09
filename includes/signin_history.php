@@ -183,3 +183,15 @@ function ip_place_text(?string $ip, array $locations): string
     }
     return $locations[$ip] ?? 'Location unavailable';
 }
+
+/** Stores the latest successful sign-in time and IP on the account (migration 035). */
+function record_last_login(PDO $pdo, int $userId): void
+{
+    try {
+        $stmt = $pdo->prepare('UPDATE users SET last_login_ip = :ip, last_login_at = UTC_TIMESTAMP() WHERE id = :id');
+        $stmt->execute(['ip' => reported_client_ip()['ip'], 'id' => $userId]);
+    } catch (PDOException $e) {
+        error_log('TravelEase: last sign-in not recorded (database code ' . (int) ($e->errorInfo[1] ?? 0) . ').');
+    }
+}
+

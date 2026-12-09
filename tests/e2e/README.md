@@ -1,6 +1,6 @@
 # End-to-end browser tests
 
-Nine Playwright suites cover the main flows: sign-up/sign-in and trip forms
+Ten Playwright suites cover the main flows: sign-up/sign-in and trip forms
 (`signup_trip`), password reset and email change (`account_security`),
 packing/exports/copy/weather/currency/demo (`trip_extras`), live validation on
 the trip forms (`forms`), profile pictures in private storage (`avatar`),
@@ -8,7 +8,9 @@ abuse limits and support-reply rules (`limits`), every main page at 360,
 768 and 1280 px without sideways scrolling (`responsive`), and sign-in
 history, the funnel counts, admin insights and onboarding (`insights`), and
 the audit log, editor permissions, invitation emails, planning reminders and
-the password-differs-from-email rule (`alignment`).
+the password-differs-from-email rule (`alignment`), and the consultation fixes:
+security check, pending sign-ups, password tools, idle countdown, budget
+minimum, AI realism and read-only ideas, ratings, updates and badges (`consultation`).
 
 They run automatically in GitHub Actions (`.github/workflows/tests.yml`) on
 every pull request and push to `main`, against MySQL 8.4 and fake mail and
@@ -32,6 +34,7 @@ Use a disposable local database only.
    python3 tests/e2e/fake_mail.py work/e2e/mail.log &
    E2E_STORAGE_KEYS=$PWD/work/e2e/storage_keys.txt python3 tests/e2e/fake_storage.py &
    python3 tests/e2e/fake_geoip.py &
+   python3 tests/e2e/fake_groq.py &      # with GROQ_API_KEY=fake and GROQ_API_URL=http://127.0.0.1:8096 in .env
    php -S localhost:8000 -t . &
    ```
 4. Run `E2E_MYSQL_ARGS="-uroot" tests/e2e/run.sh`. Results and screenshots go

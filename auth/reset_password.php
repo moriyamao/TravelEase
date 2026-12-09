@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $account) {
     if (!csrf_verify($_POST['csrf_token'] ?? null)) {
         $errors[] = 'Your session expired. Please try again.';
     } else {
-        if ($err = validate_password($password, (string) $account['email'])) $errors[] = $err;
+        if ($err = validate_password($password, (string) $account['email'], (string) $account['name'])) $errors[] = $err;
         if ($password !== $confirm)              $errors[] = 'Passwords do not match.';
         if (!$errors) {
             try {
@@ -80,12 +80,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $account) {
                 <input type="hidden" name="token" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
                 <input type="text" name="username" value="<?= htmlspecialchars($account['email'], ENT_QUOTES, 'UTF-8') ?>" autocomplete="username" hidden>
                 <label for="password">New password</label>
-                <input type="password" id="password" name="password" required minlength="<?= PASSWORD_MIN_LENGTH ?>"
+                <input type="password" id="password" name="password" required minlength="<?= PASSWORD_MIN_LENGTH ?>" data-strength data-name-value="<?= htmlspecialchars((string) $account['name'], ENT_QUOTES, 'UTF-8') ?>" data-email-value="<?= htmlspecialchars((string) $account['email'], ENT_QUOTES, 'UTF-8') ?>"
                        data-rule="password" data-label="New password" autocomplete="new-password"
                        data-differs-value="<?= htmlspecialchars($account['email'], ENT_QUOTES, 'UTF-8') ?>"
                        data-hint="<?= PASSWORD_MIN_LENGTH ?>–<?= PASSWORD_MAX_BYTES ?> characters, with at least one letter and one number.">
                 <label for="confirm_password">Confirm new password</label>
-                <input type="password" id="confirm_password" name="confirm_password" required
+                <input type="password" id="confirm_password" name="confirm_password" required data-no-paste
                        data-match="password" data-label="Confirm new password" autocomplete="new-password">
                 <button type="submit">Update password</button>
             </form>

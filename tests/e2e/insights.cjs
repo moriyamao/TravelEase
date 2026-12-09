@@ -1,5 +1,5 @@
 const { chromium } = require('playwright');
-const { BASE, SHOTS, MAIL, sql, passwordHash } = require('./lib.cjs');
+const { BASE, SHOTS, MAIL, sql, passwordHash, solveCaptcha } = require('./lib.cjs');
 const fs = require('fs');
 const results = []; const ok = (c, m) => results.push((c ? 'PASS ' : 'FAIL ') + m);
 // A normal desktop browser string: headless Chromium's own string is skipped as a bot.
@@ -24,7 +24,8 @@ const mails = () => fs.readFileSync(MAIL, 'utf8').trim().split('\n').filter(Bool
   const c = await ctx({ extraHTTPHeaders: { 'X-Forwarded-For': '8.8.8.8, 10.0.0.1' } });
   const p = await c.newPage(); p.on('pageerror', e => errors.push(e.message));
   await p.goto(BASE + '/auth/register.php');
-  await p.fill('#name', 'Lia Cruz'); await p.fill('#email', 'lia@example.com'); await p.fill('#password', 'liapass1'); await p.fill('#confirm_password', 'liapass1');
+  await p.fill('#name', 'Lia Cruz'); await p.fill('#email', 'lia@example.com'); await p.fill('#password', 'Trip2026go'); await p.fill('#confirm_password', 'Trip2026go');
+  await solveCaptcha(p);
   await p.click('form[action="/auth/register.php"] button[type=submit]'); await p.waitForLoadState();
   ok(count('signup') === 1, 'signup counted');
   const link = mails().reverse()[0].textContent.match(/http\S+token=[a-f0-9]{64}/)[0];
@@ -34,7 +35,7 @@ const mails = () => fs.readFileSync(MAIL, 'utf8').trim().split('\n').filter(Bool
   await p.goto(BASE + '/auth/login.php');
   await p.fill('#email', 'lia@example.com'); await p.fill('#password', 'wrongpass9');
   await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
-  await p.fill('#password', 'liapass1');
+  await p.fill('#password', 'Trip2026go');
   await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
   const ev = sql(`SELECT GROUP_CONCAT(CONCAT(outcome,'|',ip_address,'|',ip_verified) ORDER BY id) FROM login_events`);
   ok(ev === 'wrong_password|8.8.8.8|0,success|8.8.8.8|0', 'sign-ins recorded with reported IP: ' + ev);
@@ -45,7 +46,7 @@ const mails = () => fs.readFileSync(MAIL, 'utf8').trim().split('\n').filter(Bool
   await p.click('#getting-started a[href="/customer/trips/create.php"]'); await p.waitForLoadState();
   await p.fill('#destination', 'Bohol'); await p.fill('#name', 'Bohol trip');
   const d = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
-  await p.fill('#start_date', d(20)); await p.fill('#end_date', d(22));
+  await p.fill('#start_date', d(20)); await p.fill('#end_date', d(22)); await p.fill('#budget_amount', '15000');
   await p.click('button[value=skip]'); await p.waitForLoadState(); await p.click('button[value=create]'); await p.waitForLoadState();
   ok(count('first_trip') === 1, 'first trip counted');
   await p.goto(BASE + '/customer/dashboard.php');

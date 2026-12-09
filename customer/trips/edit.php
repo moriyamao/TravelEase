@@ -97,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($err = validate_trip_dates($startDate, $endDate)) $errors[] = $err;
         if ($err = validate_trip_status($status))            $errors[] = $err;
         if ($err = validate_trip_currency($currency))        $errors[] = $err;
-        if ($err = validate_money_amount($budget, 'Budget')) $errors[] = $err;
+        if ($err = validate_trip_budget($budget)) $errors[] = $err;
         if ($err = validate_trip_notes($notes))              $errors[] = $err;
         if ($postedZone !== null && ($err = validate_trip_timezone($postedZone))) $errors[] = $err;
 
@@ -290,9 +290,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </select>
                     </div>
                     <div>
-                        <label for="budget_amount">Budget (optional)</label>
-                        <input type="text" inputmode="decimal" id="budget_amount" name="budget_amount"
-                               placeholder="e.g. 25000.00" data-rule="money" data-label="Budget"
+                        <label for="budget_amount">Budget</label>
+                        <input type="text" inputmode="decimal" id="budget_amount" name="budget_amount" required data-min-amount="<?= TRIP_BUDGET_MIN ?>"
+                               placeholder="e.g. 25000.00" data-rule="money" data-label="Budget" data-hint="At least <?= TRIP_BUDGET_MIN ?>."
                                value="<?= htmlspecialchars($budget, ENT_QUOTES, 'UTF-8') ?>">
                     </div>
                 </div>
