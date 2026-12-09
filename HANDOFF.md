@@ -70,11 +70,11 @@ Settings live in Render's Environment tab and in `.env` locally (copy
 4. The job applies only allowlisted migrations, only when missing, and is
    safe to run twice. Migration 014 changes data only and is not checked.
 
-As of December 4, 2026 the live database has every migration through 032.
+As of December 9, 2026 the live database has every migration through 033; 034 (audit log, planning reminders) is applied right after its PR merges.
 
 ## Tests
 
-- **CI:** `.github/workflows/tests.yml` runs a PHP syntax check and eight
+- **CI:** `.github/workflows/tests.yml` runs a PHP syntax check and nine
   Playwright suites on every pull request, against MySQL 8.4
   with fake mail and storage servers. A red ✗ on a PR means don't merge.
 - **Locally:** see `tests/e2e/README.md`. `run.sh` drops and recreates the

@@ -23,6 +23,7 @@ require_once __DIR__ . '/../../includes/csrf.php';
 require_once __DIR__ . '/../../includes/trip_membership.php';
 require_once __DIR__ . '/../../includes/trip_activity.php';
 require_once __DIR__ . '/../../includes/plan_review.php';
+require_once __DIR__ . '/../../includes/audit_log.php';
 
 require_role(['customer']);
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -108,6 +109,10 @@ try {
     ]);
     log_trip_activity($pdo, $tripId, 'activity_updated', null, (string) $item['title']);
     $pdo->commit();
+    audit_log($pdo, 'ai_suggestion_applied', [
+        'trip_id' => $tripId, 'target_type' => 'itinerary_item', 'target_id' => (int) $item['id'],
+        'details' => 'Plan review move',
+    ]);
 } catch (PDOException $e) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();

@@ -113,6 +113,7 @@ $safeReceipt = fn($url) => is_string($url) && preg_match('#^https://[^\s]+$#i', 
         <?php $tripId = (int) $tripId; $tripTab = 'expenses'; $tripPageTitle = 'Expenses'; $tripPageLead = null; require __DIR__ . '/../../includes/partials/trip_header.php'; ?>
 
         <p class="eyebrow"><?= $e($trip['name']) ?> &middot; <?= $e($trip['destination']) ?></p>
+        <p class="notice notice-info expense-disclaimer" role="note"><strong>Planning balances only.</strong> TravelEase does not transfer money or process payments. Settle up with your group outside the app, then mark shares as settled here.</p>
         <?php if ($notice): ?><p class="form-notice" role="status"><?= $e($notice) ?></p><?php endif; ?>
         <?php if ($error): ?><p class="form-errors" role="alert"><?= $e($error) ?></p><?php endif; ?>
 

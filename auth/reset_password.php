@@ -3,6 +3,7 @@ require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/account_security.php';
+require_once __DIR__ . '/../includes/audit_log.php';
 
 // Opening the link only shows the form; the token is used when the form is
 // sent, so mail scanners that open links cannot use it up.
@@ -24,11 +25,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $account) {
     if (!csrf_verify($_POST['csrf_token'] ?? null)) {
         $errors[] = 'Your session expired. Please try again.';
     } else {
-        if ($err = validate_password($password)) $errors[] = $err;
+        if ($err = validate_password($password, (string) $account['email'])) $errors[] = $err;
         if ($password !== $confirm)              $errors[] = 'Passwords do not match.';
         if (!$errors) {
             try {
                 if (complete_password_reset($pdo, $token, $password)) {
+                    audit_log($pdo, 'password_reset', [
+                        'actor_id' => (int) $account['id'], 'actor_role' => null,
+                        'target_type' => 'user', 'target_id' => (int) $account['id'],
+                    ]);
                     // Any session this browser had belongs to the old password.
                     $_SESSION = [];
                     session_regenerate_id(true);
@@ -77,6 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $account) {
                 <label for="password">New password</label>
                 <input type="password" id="password" name="password" required minlength="<?= PASSWORD_MIN_LENGTH ?>"
                        data-rule="password" data-label="New password" autocomplete="new-password"
+                       data-differs-value="<?= htmlspecialchars($account['email'], ENT_QUOTES, 'UTF-8') ?>"
                        data-hint="<?= PASSWORD_MIN_LENGTH ?>–<?= PASSWORD_MAX_BYTES ?> characters, with at least one letter and one number.">
                 <label for="confirm_password">Confirm new password</label>
                 <input type="password" id="confirm_password" name="confirm_password" required

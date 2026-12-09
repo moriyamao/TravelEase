@@ -6,6 +6,8 @@
  *   required, minlength, maxlength, type="email"
  *   data-rule="name" | "password" | "money"
  *   data-match="other-field-id"    must equal that field (confirm password)
+ *   data-differs="other-field-id"  must not equal that field (password vs email)
+ *   data-differs-value="text"      must not equal this saved value (the account email)
  *   data-after="other-field-id"    date on or after that field's date
  *   data-start-time="field-id"     end time: needs that start time and must be later
  *   data-rule="latitude" | "longitude"  -90..90 / -180..180
@@ -153,6 +155,14 @@
         if (field.dataset.match) {
             var other = document.getElementById(field.dataset.match);
             if (other && other.value !== raw) return 'Passwords do not match.';
+        }
+
+        if (field.dataset.differs || field.dataset.differsValue) {
+            var otherField = field.dataset.differs ? document.getElementById(field.dataset.differs) : null;
+            var avoid = otherField ? otherField.value : field.dataset.differsValue;
+            if (avoid && raw.trim().toLowerCase() === avoid.trim().toLowerCase()) {
+                return label + ' must not be the same as your email address.';
+            }
         }
 
         if (field.dataset.startTime) {
@@ -308,7 +318,7 @@
 
         // Linked fields re-check each other (confirm password, return date).
         checked.forEach(function (field) {
-            ['match', 'after', 'startTime', 'pair'].forEach(function (key) {
+            ['match', 'differs', 'after', 'startTime', 'pair'].forEach(function (key) {
                 var other = field.dataset[key] ? document.getElementById(field.dataset[key]) : null;
                 if (!other) return;
                 other.addEventListener('input', function () {

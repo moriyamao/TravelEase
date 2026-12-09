@@ -84,7 +84,21 @@ function trip_recommendations(array $trip, string $interests, string $pace): arr
         'temperature' => 0.5,
     ]);
 
-    $ch = curl_init('https://api.groq.com/openai/v1/chat/completions');
+    $url = 'https://api.groq.com/openai/v1/chat/completions';
+    $override = getenv('GROQ_API_URL') ?: '';
+    if ($override !== '') {
+        // Test-only, like the plan review and support chat: a local HTTP
+        // stub under the PHP CLI or built-in server. Anything else is refused.
+        $parts = parse_url($override);
+        if (!is_array($parts) || !in_array(PHP_SAPI, ['cli', 'cli-server'], true)
+            || ($parts['scheme'] ?? '') !== 'http' || !in_array($parts['host'] ?? '', ['127.0.0.1', 'localhost'], true)
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])
+            || !in_array($parts['path'] ?? '', ['', '/'], true)) {
+            return ['ideas' => [], 'error' => 'Recommendations are temporarily unavailable. Please try again later.'];
+        }
+        $url = rtrim($override, '/') . '/openai/v1/chat/completions';
+    }
+    $ch = curl_init($url);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST => true,

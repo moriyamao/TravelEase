@@ -6,6 +6,7 @@ require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/trip_validation.php';
 require_once __DIR__ . '/../../includes/itinerary_validation.php';
 require_once __DIR__ . '/../../includes/trip_recommendations.php';
+require_once __DIR__ . '/../../includes/audit_log.php';
 require_once __DIR__ . '/../../includes/trip_activity.php';
 require_once __DIR__ . '/../../includes/funnel.php';
 
@@ -78,6 +79,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } else {
                     $result = trip_recommendations($values, $values['interests'], $values['pace']);
                     $ideas = $result['ideas'];
+                    audit_log(get_db_connection(), 'ai_trip_ideas', [
+                        'outcome' => $result['error'] ? 'failed' : 'success', 'details' => 'New trip form',
+                    ]);
                     $notice = $result['error'];
                 }
             }
@@ -161,6 +165,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         }
                     }
                     $pdo->commit();
+                    if ($selected) {
+                        audit_log($pdo, 'ai_suggestion_applied', [
+                            'trip_id' => $tripId, 'target_type' => 'trip', 'target_id' => $tripId,
+                            'details' => count($selected) . ' AI idea(s) added on trip creation',
+                        ]);
+                    }
                     $stmt = $pdo->prepare('SELECT COUNT(*) FROM trips WHERE user_id = :user_id');
                     $stmt->execute(['user_id' => current_user_id()]);
                     if ((int) $stmt->fetchColumn() === 1) {

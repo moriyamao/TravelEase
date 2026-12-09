@@ -149,6 +149,8 @@ if ($result['escalate']) {
             'message'   => $message,
         ]);
         $pdo->commit();
+        require_once __DIR__ . '/../includes/audit_log.php';
+        audit_log($pdo, 'support_escalated', ['target_type' => 'escalation', 'target_id' => (int) $escalationId]);
     } catch (PDOException $e) {
         if ($pdo !== null && $pdo->inTransaction()) {
             $pdo->rollBack();

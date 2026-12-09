@@ -10,6 +10,7 @@ require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/account_security.php';
+require_once __DIR__ . '/../includes/audit_log.php';
 
 require_login();
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -35,7 +36,7 @@ $current = $_POST['current_password'] ?? '';
 $new = $_POST['new_password'] ?? '';
 $confirm = $_POST['confirm_password'] ?? '';
 
-if ($err = validate_password($new)) {
+if ($err = validate_password($new, (string) ($_SESSION['user_email'] ?? ''))) {
     $back('password_error', $err);
 }
 if ($new !== $confirm) {
@@ -87,6 +88,7 @@ try {
     $back('password_error', 'Your password could not be changed. Please try again.');
 }
 rate_limit_refund($pdo, $reauthKey, $reauthWindow);   // a correct password is not a failure
+audit_log($pdo, 'password_changed', ['target_type' => 'user', 'target_id' => $userId]);
 
 // Keep this session (with a fresh ID); every other session now mismatches.
 session_regenerate_id(true);

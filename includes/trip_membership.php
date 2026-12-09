@@ -14,6 +14,10 @@ const TRIP_PERMISSIONS = [
     'edit_itinerary' => ['owner', 'editor'],
     // FR-17: vote and comment on itinerary activities. Viewers read only.
     'feedback'       => ['owner', 'editor', 'commenter'],
+    // Phase 3 permission matrix: editors may change the trip's details
+    // (name, destination, dates, status, budget, notes, time zone).
+    // Archiving, deleting, sharing and membership stay owner-only.
+    'edit_details'   => ['owner', 'editor'],
     'manage_trip'    => ['owner'],
 ];
 
@@ -48,6 +52,22 @@ function trip_role_can(?string $role, string $permission): bool
 }
 
 /**
+ * Records a refused trip action in the audit log (NFR-14). Loaded lazily
+ * so pages that never refuse anything do not pull in the logger.
+ */
+function trip_access_denied_audit(PDO $pdo, int $tripId, string $permission, string $role): void
+{
+    require_once __DIR__ . '/audit_log.php';
+    audit_log($pdo, 'trip_access_denied', [
+        'trip_id' => $tripId > 0 ? $tripId : null,
+        'target_type' => 'trip',
+        'target_id' => $tripId > 0 ? $tripId : null,
+        'outcome' => 'denied',
+        'details' => $permission . ' (' . $role . ')',
+    ]);
+}
+
+/**
  * Stops the request unless the current user's trip role allows
  * $permission. Non-members get 404, so trip IDs they cannot access are
  * indistinguishable from trips that do not exist (IDOR prevention);
@@ -57,10 +77,12 @@ function require_trip_permission(PDO $pdo, int $tripId, string $permission): str
 {
     $role = trip_member_role($pdo, $tripId, (int) current_user_id());
     if ($role === null) {
+        trip_access_denied_audit($pdo, $tripId, $permission, 'not a member');
         http_response_code(404);
         die('Trip not found.');
     }
     if (!trip_role_can($role, $permission)) {
+        trip_access_denied_audit($pdo, $tripId, $permission, $role);
         http_response_code(403);
         die('Your role on this trip does not allow this action.');
     }
@@ -98,6 +120,7 @@ function lock_trip_and_require_permission(PDO $pdo, int $tripId, string $permiss
 
     if (!trip_role_can($role, $permission)) {
         $pdo->rollBack();
+        trip_access_denied_audit($pdo, $tripId, $permission, $role ?? 'not a member');
         http_response_code($role === null ? 404 : 403);
         die($role === null ? 'Trip not found.' : 'Your role on this trip does not allow this action.');
     }

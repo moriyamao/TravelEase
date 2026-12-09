@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($err = validate_name($name))            $errors[] = $err;
         if ($err = validate_email_format($email))    $errors[] = $err;
-        if ($err = validate_password($password))     $errors[] = $err;
+        if ($err = validate_password($password, $email)) $errors[] = $err;
         if ($password !== $confirm)                  $errors[] = 'Passwords do not match.';
 
         if (empty($errors)) {
@@ -166,7 +166,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <label for="password">Password</label>
             <input type="password" id="password" name="password" required minlength="<?= PASSWORD_MIN_LENGTH ?>"
-                   data-rule="password" data-label="Password" autocomplete="new-password"
+                   data-rule="password" data-label="Password" data-differs="email" autocomplete="new-password"
                    data-hint="<?= PASSWORD_MIN_LENGTH ?>–<?= PASSWORD_MAX_BYTES ?> characters, with at least one letter and one number.">
 
             <label for="confirm_password">Confirm password</label>

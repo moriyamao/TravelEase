@@ -225,6 +225,7 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
                     <label for="new_password">New password</label>
                     <input type="password" id="new_password" name="new_password" required minlength="<?= PASSWORD_MIN_LENGTH ?>"
                            data-rule="password" data-label="New password" autocomplete="new-password"
+                           data-differs-value="<?= htmlspecialchars((string) $user['email'], ENT_QUOTES, 'UTF-8') ?>"
                            data-hint="<?= PASSWORD_MIN_LENGTH ?>–<?= PASSWORD_MAX_BYTES ?> characters, with at least one letter and one number.">
                     <label for="confirm_password">Confirm new password</label>
                     <input type="password" id="confirm_password" name="confirm_password" required

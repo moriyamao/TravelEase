@@ -2,6 +2,7 @@
 require_once __DIR__ . '/trip_reminders.php';
 require_once __DIR__ . '/trip_membership.php';
 require_once __DIR__ . '/transactional_mail.php';
+require_once __DIR__ . '/trip_references.php';
 
 function reminder_activity_start(array $item, string $zone): DateTimeImmutable
 {
@@ -70,6 +71,102 @@ function sync_automatic_reminders(PDO $pdo, DateTimeImmutable $now, float $deadl
     return $changed;
 }
 
+/**
+ * FR-15 planning reminders, keyed by auto_key so each is created once per
+ * person: the day before the trip starts, the day before a pending booking
+ * reference, and the day after the trip ends while the person still owes
+ * an unsettled expense share. All are due at 09:00 trip local time. The
+ * key carries the date it was made for, so a date change retires the old
+ * reminder (it no longer matches) and seeds a new one.
+ * Returns [auto_key => ['title' => ..., 'due' => 'Y-m-d H:i:s' UTC]].
+ */
+function planning_reminders_wanted(PDO $pdo, int $tripId, array $trip, int $userId): array
+{
+    $role = trip_member_role($pdo, $tripId, $userId);
+    if ($role === null) {
+        return [];
+    }
+    $at9 = static function (string $date, string $modify) use ($trip): ?string {
+        try {
+            $day = (new DateTimeImmutable($date))->modify($modify)->format('Y-m-d');
+            return reminder_local_to_utc($day . 'T09:00', (string) $trip['time_zone'])->format('Y-m-d H:i:s');
+        } catch (Throwable $e) {
+            return null;
+        }
+    };
+    $wanted = [];
+    $active = in_array($trip['status'], ['planning', 'confirmed'], true);
+    if ($active && ($due = $at9((string) $trip['start_date'], '-1 day'))) {
+        $wanted['trip_start:' . $tripId . ':' . $trip['start_date']] = ['title' => 'Your trip starts tomorrow', 'due' => $due];
+    }
+    if ($active) {
+        $stmt = $pdo->prepare("SELECT id, title, start_date, visibility, created_by FROM trip_references
+                               WHERE trip_id = :trip AND status = 'pending' AND start_date IS NOT NULL");
+        $stmt->execute(['trip' => $tripId]);
+        foreach ($stmt->fetchAll() as $ref) {
+            if (!trip_reference_visible($ref, $role, $userId) || !($due = $at9((string) $ref['start_date'], '-1 day'))) {
+                continue;
+            }
+            $wanted['booking:' . $ref['id'] . ':' . $ref['start_date']] = [
+                'title' => mb_substr('Booking still pending: ' . $ref['title'], 0, 150), 'due' => $due,
+            ];
+        }
+    }
+    if (in_array($trip['status'], ['planning', 'confirmed', 'completed'], true)) {
+        $stmt = $pdo->prepare('SELECT 1 FROM trip_expense_shares s JOIN trip_expenses e ON e.id = s.expense_id
+                               WHERE e.trip_id = :trip AND s.traveler_id = :user AND e.payer_id <> :payer
+                                 AND s.settled_at IS NULL AND s.amount_minor > 0 LIMIT 1');
+        $stmt->execute(['trip' => $tripId, 'user' => $userId, 'payer' => $userId]);
+        if ($stmt->fetchColumn() !== false && ($due = $at9((string) $trip['end_date'], '+1 day'))) {
+            $wanted['expenses:' . $tripId] = ['title' => 'Settle your unsettled trip expenses', 'due' => $due];
+        }
+    }
+    return $wanted;
+}
+
+/** Seeds planning reminders due between yesterday and three days from now. */
+function sync_planning_reminders(PDO $pdo, DateTimeImmutable $now, float $deadline): int
+{
+    $from = $now->modify('-1 day');
+    $to = $now->modify('+3 days');
+    $stmt = $pdo->prepare("SELECT DISTINCT t.id FROM trips t
+        WHERE (t.status IN ('planning','confirmed') AND t.start_date BETWEEN :a1 AND :b1)
+           OR (t.status IN ('planning','confirmed','completed') AND t.end_date BETWEEN :a2 AND :b2)
+           OR EXISTS (SELECT 1 FROM trip_references r WHERE r.trip_id = t.id AND r.status = 'pending'
+                      AND r.start_date BETWEEN :a3 AND :b3)
+        ORDER BY t.id LIMIT 200");
+    $a = $from->format('Y-m-d');
+    $b = $to->modify('+1 day')->format('Y-m-d');
+    $stmt->execute(['a1' => $a, 'b1' => $b, 'a2' => $now->modify('-3 days')->format('Y-m-d'), 'b2' => $b, 'a3' => $a, 'b3' => $b]);
+    $changed = 0;
+    $fromText = $from->format('Y-m-d H:i:s');
+    $toText = $to->format('Y-m-d H:i:s');
+    foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $tripId) {
+        if (microtime(true) >= $deadline) { break; }
+        $tripId = (int) $tripId;
+        $pdo->beginTransaction();
+        $q = $pdo->prepare('SELECT user_id, time_zone, status, start_date, end_date FROM trips WHERE id = :id FOR UPDATE');
+        $q->execute(['id' => $tripId]);
+        $trip = $q->fetch();
+        if (!$trip) { $pdo->commit(); continue; }
+        $q = $pdo->prepare("SELECT u.id FROM users u WHERE u.role = 'customer' AND (u.id = :owner OR EXISTS (
+            SELECT 1 FROM trip_memberships m WHERE m.trip_id = :trip AND m.user_id = u.id
+            AND m.role IN ('editor', 'commenter', 'viewer')))");
+        $q->execute(['owner' => $trip['user_id'], 'trip' => $tripId]);
+        $insert = $pdo->prepare('INSERT IGNORE INTO trip_reminders (trip_id, user_id, auto_key, title, due_at)
+                                 VALUES (:trip, :user, :auto_key, :title, :due)');
+        foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $userId) {
+            foreach (planning_reminders_wanted($pdo, $tripId, $trip, (int) $userId) as $key => $want) {
+                if ($want['due'] < $fromText || $want['due'] > $toText) { continue; }
+                $insert->execute(['trip' => $tripId, 'user' => $userId, 'auto_key' => $key, 'title' => $want['title'], 'due' => $want['due']]);
+                $changed += $insert->rowCount();
+            }
+        }
+        $pdo->commit();
+    }
+    return $changed;
+}
+
 /** One process per database server. No database locks are held during HTTPS calls. */
 function run_due_reminders(PDO $pdo, ?DateTimeImmutable $now = null): array
 {
@@ -81,6 +178,7 @@ function run_due_reminders(PDO $pdo, ?DateTimeImmutable $now = null): array
     try {
         $deadline = microtime(true) + 20;
         $result['automatic'] = sync_automatic_reminders($pdo, $now, microtime(true) + 8);
+        $result['automatic'] += sync_planning_reminders($pdo, $now, microtime(true) + 4);
         $config = transactional_mail_config();
         $nowText = $now->format('Y-m-d H:i:s');
         $stmt = $pdo->prepare('SELECT id, trip_id FROM trip_reminders
@@ -93,7 +191,7 @@ function run_due_reminders(PDO $pdo, ?DateTimeImmutable $now = null): array
         foreach ($candidates as $candidate) {
             if (microtime(true) >= $deadline) { break; }
             $pdo->beginTransaction();
-            $stmt = $pdo->prepare('SELECT time_zone, status FROM trips WHERE id = :id FOR UPDATE');
+            $stmt = $pdo->prepare('SELECT time_zone, status, start_date, end_date FROM trips WHERE id = :id FOR UPDATE');
             $stmt->execute(['id' => $candidate['trip_id']]);
             $trip = $stmt->fetch();
             $stmt = $pdo->prepare('SELECT * FROM trip_reminders WHERE id = :id FOR UPDATE');
@@ -105,9 +203,14 @@ function run_due_reminders(PDO $pdo, ?DateTimeImmutable $now = null): array
             $stmt = $pdo->prepare('SELECT role, email, name, email_verified_at, notify_in_app, notify_email FROM users WHERE id = :id LOCK IN SHARE MODE');
             $stmt->execute(['id' => $r['user_id']]);
             $user = $stmt->fetch();
-            $eligible = $user && $user['role'] === 'customer'
-                && in_array($trip['status'], ['planning', 'confirmed'], true)
-                && trip_member_role($pdo, (int) $r['trip_id'], (int) $r['user_id']) !== null;
+            if ($user && $user['role'] === 'customer' && $r['auto_key'] !== null) {
+                // Planning reminder: still wanted for this person, unchanged date.
+                $eligible = isset(planning_reminders_wanted($pdo, (int) $r['trip_id'], $trip, (int) $r['user_id'])[$r['auto_key']]);
+            } else {
+                $eligible = $user && $user['role'] === 'customer'
+                    && in_array($trip['status'], ['planning', 'confirmed'], true)
+                    && trip_member_role($pdo, (int) $r['trip_id'], (int) $r['user_id']) !== null;
+            }
             if ($eligible && $r['itinerary_item_id'] !== null) {
                 $stmt = $pdo->prepare('SELECT item_date, item_time, title, completed_at FROM itinerary_items WHERE id = :id AND trip_id = :trip');
                 $stmt->execute(['id' => $r['itinerary_item_id'], 'trip' => $r['trip_id']]);

@@ -76,4 +76,6 @@ $stmt->execute([
     'message'   => $message,
 ]);
 
+require_once __DIR__ . '/../includes/audit_log.php';
+audit_log($pdo, 'staff_replied', ['target_type' => 'escalation', 'target_id' => (int) $escalationId]);
 echo json_encode(['ok' => true]);
