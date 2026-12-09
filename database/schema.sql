@@ -342,6 +342,7 @@ CREATE TABLE IF NOT EXISTS trip_reminders (
     trip_id INT UNSIGNED NOT NULL,
     user_id INT UNSIGNED NOT NULL,
     itinerary_item_id INT UNSIGNED NULL,
+    auto_key VARCHAR(60) NULL,
     title VARCHAR(150) NOT NULL,
     due_at DATETIME NOT NULL,
     activity_start_at DATETIME NULL,
@@ -355,6 +356,7 @@ CREATE TABLE IF NOT EXISTS trip_reminders (
     email_attempted_at DATETIME NULL,
     version INT UNSIGNED NOT NULL DEFAULT 1,
     UNIQUE KEY uq_reminders_activity_user (itinerary_item_id, user_id),
+    UNIQUE KEY uq_reminders_auto (user_id, auto_key),
     INDEX idx_reminders_trip_user (trip_id, user_id, due_at),
     INDEX idx_reminders_due (cancelled_at, acknowledged_at, due_at),
     CONSTRAINT fk_reminders_trip FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE CASCADE,
@@ -523,4 +525,23 @@ CREATE TABLE IF NOT EXISTS funnel_daily (
     event ENUM('landing_view', 'demo_view', 'signup', 'email_verified', 'first_trip') NOT NULL,
     count INT UNSIGNED NOT NULL DEFAULT 0,
     PRIMARY KEY (day, event)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Migration 034: audit log (the trip_reminders.auto_key column is in that table above).
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    actor_id INT UNSIGNED NULL,
+    actor_role VARCHAR(20) NULL,
+    action VARCHAR(50) NOT NULL,
+    target_type VARCHAR(30) NULL,
+    target_id INT UNSIGNED NULL,
+    trip_id INT UNSIGNED NULL,
+    details VARCHAR(255) NULL,
+    outcome ENUM('success', 'denied', 'failed') NOT NULL DEFAULT 'success',
+    ip_address VARCHAR(45) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_audit_created (created_at),
+    INDEX idx_audit_action (action, created_at),
+    INDEX idx_audit_actor (actor_id, created_at),
+    CONSTRAINT fk_audit_actor FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
