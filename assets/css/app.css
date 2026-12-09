@@ -30,6 +30,10 @@ body { background-image: none; }
     box-shadow: none;
 }
 input:focus, select:focus, textarea:focus { border-color: var(--ink); box-shadow: none; }
+/* tokens.css removes the outline on focused fields, and that rule outranks the
+   zero-specificity :where() ring above, so keyboard users saw only a border
+   change. Give fields the same visible ring when focused from the keyboard. */
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .skip-link { position: absolute; left: 1rem; top: -4rem; z-index: 100; padding: .7rem 1rem; border-radius: var(--radius-sm); background: var(--ink); color: #fff; font-weight: 700; text-decoration: none; }
 .skip-link:focus { top: 1rem; }
 main[tabindex="-1"]:focus { outline: none; }
