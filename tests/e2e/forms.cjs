@@ -137,6 +137,12 @@ const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   const badName = await p.request.post(`${BASE}/profile.php`, { multipart: { csrf_token: nameCsrf, name: 'X1' } });
   ok((await badName.text()).includes('Full name can only use letters'), 'server applies sign-up rules to a changed name');
 
+  // Radio buttons keep their natural size, so their label text is readable
+  await p.goto(`${BASE}/customer/trips/share_links.php?id=${T}`);
+  const radio = await p.locator('input[name=kind][value=join]').boundingBox();
+  const label = await p.locator('label.share-choice').first().boundingBox();
+  ok(radio && radio.width < 30 && label.height < 60, 'share link type radios sit beside their text: ' + (radio && radio.width) + 'px wide, label ' + (label && label.height) + 'px tall');
+
   // Delete account: disabled until password and DELETE; cancelling the confirm leaves the form usable
   await p.goto(`${BASE}/profile.php#delete-account`);
   const delBtn = p.locator('form[action="/account/delete.php"] button[type=submit]');
