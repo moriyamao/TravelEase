@@ -34,7 +34,9 @@ const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   await g.fill('#email', 'a@gmail.com');
   ok((await g.locator('#email-feedback').innerText()).includes('at least 3 characters before the @'), 'email with fewer than 3 characters before the @ is flagged');
   const marker = await g.evaluate(() => getComputedStyle(document.querySelector('#email-feedback'), '::before').content);
-  ok(marker.includes('*') && !marker.includes('!'), 'error marker is an asterisk, not an exclamation point: ' + marker);
+  const starred = await g.locator('label .required-mark').count();
+  ok((marker === 'none' || marker === 'normal') && starred >= 4 && await g.locator('.required-note').count() === 1,
+    'required fields have an asterisk on their label (' + starred + '), with a "* Required" key; error text has no marker');
   await g.fill('#email', 'rico@example.com');
   ok(await g.locator('.password-toggle').count() === 2, 'password and confirm fields each have a Show button');
   await g.fill('#password', 'rico2026x'); await g.locator('#password').blur();

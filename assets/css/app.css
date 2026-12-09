@@ -154,7 +154,10 @@ main[tabindex="-1"]:focus { outline: none; }
 .field-feedback:empty { display: none; }
 .field-hint-text { color: var(--ink-muted); }
 .field-error { color: var(--caution); font-weight: 600; }
-.field-error::before { content: "* "; font-weight: 700; }
+/* Error text has no marker; the asterisk marks required fields on their labels. */
+.required-mark { color: var(--caution, #b13c32); font-weight: 700; margin-left: .2em; }
+.required-note { margin: 0 0 .4rem; font-size: .8rem; color: var(--ink-muted, #5b6470); }
+.required-note .required-mark { margin: 0 .2em 0 0; }
 input.is-invalid, select.is-invalid, textarea.is-invalid { border-color: var(--caution) !important; background-color: #fffafa; }
 input.is-valid, textarea.is-valid { border-color: var(--route) !important; }
 input.is-locked, select.is-locked, textarea.is-locked { background-color: var(--paper-deep) !important; cursor: not-allowed; opacity: .6; }
