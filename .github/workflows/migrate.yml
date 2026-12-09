@@ -2,7 +2,7 @@ name: Database migrations
 
 # Manual only. "check" reports which migrations the live database is missing
 # and changes nothing; "apply" also applies the ones jobs/migrate.php is
-# allowed to apply (currently 030 to 033). Safe to run more than once.
+# allowed to apply (currently 030 to 035). Safe to run more than once.
 on:
   workflow_dispatch:
     inputs:
