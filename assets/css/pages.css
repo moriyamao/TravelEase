@@ -95,3 +95,13 @@
 .insights-lookup .btn-primary { min-height: 46px; }
 .insights-days { margin-top: .5rem; }
 .insights-days summary { cursor: pointer; font-weight: 600; color: var(--stamp-dark); }
+
+/* Admin audit log */
+.audit-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .25rem .75rem; align-items: end; margin-bottom: 1rem; }
+.audit-filters label { margin-top: .5rem; }
+.audit-filters .btn-primary { min-height: 46px; align-self: end; }
+.audit-table td { vertical-align: top; }
+.audit-table small { display: block; color: var(--muted, #5b6470); }
+.audit-outcome { font-weight: 600; }
+.audit-denied, .audit-failed { color: var(--danger, #b42318); }
+.expense-disclaimer { margin: .5rem 0 1rem; }

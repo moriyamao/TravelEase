@@ -14,6 +14,7 @@ require_once __DIR__ . '/../../includes/trip_membership.php';
 require_once __DIR__ . '/../../includes/itinerary_schedule.php';
 require_once __DIR__ . '/../../includes/travel_time.php';
 require_once __DIR__ . '/../../includes/plan_review.php';
+require_once __DIR__ . '/../../includes/audit_log.php';
 
 require_role(['customer']);
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -73,6 +74,10 @@ if ($wait !== 0) {
 }
 
 $result = run_plan_review($trip, $items, $warnings);
+audit_log($pdo, 'ai_plan_review', [
+    'trip_id' => $tripId, 'target_type' => 'trip', 'target_id' => $tripId,
+    'outcome' => $result['ok'] ? 'success' : 'failed',
+]);
 if ($result['ok']) {
     $_SESSION['plan_review'][$tripId] = [
         'id' => bin2hex(random_bytes(16)),

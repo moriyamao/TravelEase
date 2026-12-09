@@ -97,6 +97,11 @@ function require_role(array $allowedRoles): void
     require_login();
 
     if (!in_array(current_user_role(), $allowedRoles, true)) {
+        require_once __DIR__ . '/audit_log.php';
+        audit_log(get_db_connection(), 'role_access_denied', [
+            'outcome' => 'denied',
+            'details' => mb_substr(strtok((string) ($_SERVER['REQUEST_URI'] ?? ''), '?'), 0, 120),
+        ]);
         http_response_code(403);
         die('You do not have permission to access this page.');
     }

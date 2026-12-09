@@ -124,3 +124,29 @@ function count_unread_notifications(PDO $pdo, int $userId): int
     $stmt->execute(['user_id' => $userId]);
     return (int) $stmt->fetchColumn();
 }
+
+/**
+ * FR-08: emails the invitee that an invitation is waiting. Best effort,
+ * called after the invitation commits. The email names no trip and no
+ * person (an inbox can be shared or forwarded); the details are on the
+ * dashboard after sign-in. Respects the invitee's email preference.
+ */
+function email_trip_invitation(PDO $pdo, int $inviteeId): void
+{
+    require_once __DIR__ . '/transactional_mail.php';
+    try {
+        $stmt = $pdo->prepare("SELECT name, email FROM users
+                               WHERE id = :id AND role = 'customer' AND notify_email = 1 AND email_verified_at IS NOT NULL");
+        $stmt->execute(['id' => $inviteeId]);
+        $user = $stmt->fetch();
+        $config = transactional_mail_config();
+        if (!$user || $config === null) {
+            return;
+        }
+        send_transactional_email((string) $user['email'], (string) $user['name'], 'You have a TravelEase trip invitation',
+            "Hello {$user['name']},\n\nSomeone invited you to join a trip on TravelEase. Sign in to see the trip and accept or decline the invitation:\n\n"
+            . $config['base_url'] . "/customer/dashboard.php\n\nInvitations expire after 7 days. If you were not expecting this, you can ignore this email or decline the invitation.\n\nYou can turn off TravelEase emails in your profile.\n", 5);
+    } catch (Throwable $e) {
+        error_log('TravelEase: invitation email not sent (' . get_class($e) . ').');
+    }
+}

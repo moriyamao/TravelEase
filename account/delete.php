@@ -16,6 +16,7 @@ require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/account_privacy.php';
 require_once __DIR__ . '/../includes/rate_limit.php';
+require_once __DIR__ . '/../includes/audit_log.php';
 
 require_role(['customer']);
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -107,6 +108,9 @@ try {
     $stmt->execute(['id' => $userId]);
     $picture = $user['profile_picture'];
     $pdo->commit();
+    // The account row is gone, so the entry keeps no actor link (FK would
+    // fail); the role and outcome still show that a customer left.
+    audit_log($pdo, 'account_deleted', ['actor_id' => null, 'actor_role' => 'customer', 'target_type' => 'user', 'target_id' => $userId]);
 } catch (PDOException $e) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();

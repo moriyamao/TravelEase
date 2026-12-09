@@ -33,6 +33,8 @@ try {
         "UPDATE escalations SET status = 'resolved', resolved_at = NOW() WHERE id = :id"
     );
     $stmt->execute(['id' => $escalationId]);
+    require_once __DIR__ . '/../includes/audit_log.php';
+    audit_log($pdo, 'staff_resolved', ['target_type' => 'escalation', 'target_id' => (int) $escalationId]);
 
     header('Location: /staff/escalations.php');
     exit;

@@ -150,7 +150,7 @@ $emailLabels = [
                             </div>
                             <p class="reminder-meta">
                                 <time datetime="<?= $e($due->format(DATE_ATOM)) ?>"><?= $e($local($r['due_at'])) ?></time>
-                                &middot; <?= $r['itinerary_item_id'] !== null ? 'Automatic, 30 minutes before the activity' : 'Custom' ?>
+                                &middot; <?= $r['itinerary_item_id'] !== null ? 'Automatic, 30 minutes before the activity' : ($r['auto_key'] !== null ? 'Automatic planning reminder' : 'Custom') ?>
                                 <?php if (!$cancelled && ($r['email_status'] !== 'skipped' || $emailEnabled)): ?>
                                     &middot; <?= $e($emailLabels[$r['email_status']] ?? $r['email_status']) ?>
                                 <?php endif; ?>

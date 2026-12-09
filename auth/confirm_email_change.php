@@ -3,6 +3,7 @@ require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/account_security.php';
+require_once __DIR__ . '/../includes/audit_log.php';
 
 // Opening the link shows a Confirm button; the change happens on POST, so
 // mail scanners that open links cannot apply it.
@@ -25,6 +26,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             if ($status === 'changed') {
                 $newEmail = $result['new_email'];
+                audit_log($pdo, 'email_changed', [
+                    'actor_id' => (int) $result['user_id'], 'target_type' => 'user', 'target_id' => (int) $result['user_id'],
+                ]);
                 if ((int) current_user_id() === $result['user_id']) {
                     $_SESSION['user_email'] = $result['new_email'];
                 }

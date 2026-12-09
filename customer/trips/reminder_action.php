@@ -48,7 +48,7 @@ try {
         // Serialize this account's creation quota across different trips.
         $stmt = $pdo->prepare('SELECT id FROM users WHERE id = :id FOR UPDATE');
         $stmt->execute(['id' => $userId]);
-        $stmt = $pdo->prepare('SELECT COUNT(*) FROM trip_reminders WHERE user_id = :user AND itinerary_item_id IS NULL AND created_at > UTC_TIMESTAMP() - INTERVAL 1 HOUR');
+        $stmt = $pdo->prepare('SELECT COUNT(*) FROM trip_reminders WHERE user_id = :user AND itinerary_item_id IS NULL AND auto_key IS NULL AND created_at > UTC_TIMESTAMP() - INTERVAL 1 HOUR');
         $stmt->execute(['user' => $userId]);
         if ((int) $stmt->fetchColumn() >= 20) {
             throw new InvalidArgumentException('You can create up to 20 personal reminders per hour.');

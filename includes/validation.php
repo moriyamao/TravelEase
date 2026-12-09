@@ -97,7 +97,8 @@ function email_typo_suggestion(string $email): ?string
     return null;
 }
 
-function validate_password(string $password): ?string
+/** $email: the account's email address; a password equal to it is refused. */
+function validate_password(string $password, ?string $email = null): ?string
 {
     if ($password === '') {
         return 'Password is required.';
@@ -110,6 +111,9 @@ function validate_password(string $password): ?string
     }
     if (!preg_match('/[A-Za-z]/', $password) || !preg_match('/\\d/', $password)) {
         return 'Password needs at least one letter and one number.';
+    }
+    if ($email !== null && trim($email) !== '' && strcasecmp(trim($password), trim($email)) === 0) {
+        return 'Password must not be the same as your email address.';
     }
     return null;
 }

@@ -5,6 +5,7 @@ require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/admin_validation.php';
 
+require_once __DIR__ . '/../includes/audit_log.php';
 require_role(['admin']);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -48,6 +49,7 @@ try {
     if (($roles[current_user_id()] ?? null) !== 'admin') {
         // Demoted or deleted by another admin since signing in.
         $pdo->rollBack();
+        audit_log($pdo, 'admin_action_denied', ['target_type' => 'user', 'target_id' => $targetUserId, 'outcome' => 'denied', 'details' => 'Acting account is no longer an administrator']);
         http_response_code(403);
         die('Your administrator access has changed. Please sign in again.');
     }
@@ -63,6 +65,7 @@ try {
         'id'   => $targetUserId,
     ]);
     $pdo->commit();
+    audit_log($pdo, 'admin_role_changed', ['target_type' => 'user', 'target_id' => $targetUserId, 'details' => ($roles[$targetUserId] ?? '?') . ' -> ' . $newRole]);
 
     header('Location: /admin/dashboard.php');
     exit;

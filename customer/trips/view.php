@@ -4,6 +4,7 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/csrf.php';
 require_once __DIR__ . '/../../includes/trip_recommendations.php';
+require_once __DIR__ . '/../../includes/audit_log.php';
 require_once __DIR__ . '/../../includes/trip_membership.php';
 require_once __DIR__ . '/../../includes/itinerary_validation.php';
 require_once __DIR__ . '/../../includes/itinerary_schedule.php';
@@ -26,6 +27,7 @@ $pdo = get_db_connection();
 $tripRole = require_trip_permission($pdo, $tripId, 'view');
 $canEditItinerary = trip_role_can($tripRole, 'edit_itinerary');
 $canManageTrip = trip_role_can($tripRole, 'manage_trip');
+$canEditDetails = trip_role_can($tripRole, 'edit_details');
 $canGiveFeedback = trip_role_can($tripRole, 'feedback');
 
 // FR-26: progress counts only the references this member may see.
@@ -67,6 +69,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'recom
     } else {
         $result = trip_recommendations($trip, $interests, $pace);
         $recommendations = $result['ideas'];
+        audit_log($pdo, 'ai_trip_ideas', [
+            'trip_id' => $tripId, 'target_type' => 'trip', 'target_id' => $tripId,
+            'outcome' => $result['error'] ? 'failed' : 'success',
+        ]);
         $recommendationError = $result['error'];
     }
 }
@@ -305,7 +311,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                 <a href="/customer/trips/calendar.php?id=<?= (int) $trip['id'] ?>" class="btn-light">Add to calendar (.ics)</a>
                 <a href="/customer/trips/print.php?id=<?= (int) $trip['id'] ?>" class="btn-light">Print itinerary</a>
             </p>
-            <?php if ($canManageTrip): ?>
+            <?php if ($canEditDetails): ?>
                 <a href="/customer/trips/edit.php?id=<?= (int) $trip['id'] ?>" class="btn-light trip-hero-edit">Edit trip</a>
             <?php endif; ?>
         </section>

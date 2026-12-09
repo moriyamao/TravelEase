@@ -17,19 +17,19 @@ if ($tripId === false || $tripId === null) {
 
 $pdo = get_db_connection();
 
-// Load the trip first, scoped to the owner (§26 -- IDOR prevention).
-// Both the GET (show form) and POST (save changes) paths use this
-// same ownership-checked fetch before doing anything else.
-function load_owned_trip(PDO $pdo, int $tripId, int $userId): ?array
+// Owners and editors may change the trip details (Phase 3 matrix). The
+// role is checked first (404 for non-members, §26 IDOR prevention; 403
+// for commenters and viewers) and again under the trip lock on save.
+function load_editable_trip(PDO $pdo, int $tripId): ?array
 {
     $stmt = $pdo->prepare(
         'SELECT id, name, destination, start_date, end_date, status,
                 budget_currency, budget_amount, notes, time_zone
          FROM trips
-         WHERE id = :id AND user_id = :user_id
+         WHERE id = :id
          LIMIT 1'
     );
-    $stmt->execute(['id' => $tripId, 'user_id' => $userId]);
+    $stmt->execute(['id' => $tripId]);
     $trip = $stmt->fetch();
     return $trip ?: null;
 }
@@ -45,7 +45,8 @@ function trip_form_fingerprint(array $trip): string
     ]));
 }
 
-$trip = load_owned_trip($pdo, $tripId, current_user_id());
+require_trip_permission($pdo, $tripId, 'edit_details');
+$trip = load_editable_trip($pdo, $tripId);
 if (!$trip) {
     http_response_code(404);
     die('Trip not found.');
@@ -106,10 +107,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // and re-check ownership, so the update and its history
                 // entry commit together.
                 $pdo->beginTransaction();
-                lock_trip_and_require_permission($pdo, $tripId, 'manage_trip');
+                lock_trip_and_require_permission($pdo, $tripId, 'edit_details');
                 // Compare against the row as it is now (under the lock),
                 // not as it was when the form loaded.
-                $current = load_owned_trip($pdo, $tripId, current_user_id());
+                $current = load_editable_trip($pdo, $tripId);
                 if (!$current) {
                     $pdo->rollBack();
                     http_response_code(404);
@@ -140,10 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
 
-                // UPDATE also scoped by user_id -- belt-and-suspenders
-                // with the load above. Even if something upstream were
-                // ever refactored carelessly, this query alone still
-                // cannot modify another user's row.
+                // The role was re-checked under the trip lock above.
                 $stmt = $pdo->prepare(
                     'UPDATE trips
                      SET name = :name, destination = :destination,
@@ -151,7 +149,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                          status = :status, budget_currency = :budget_currency,
                          budget_amount = :budget_amount, notes = :notes,
                          time_zone = :time_zone
-                     WHERE id = :id AND user_id = :user_id'
+                     WHERE id = :id'
                 );
                 $stmt->execute([
                     'name'            => $name,
@@ -164,7 +162,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'notes'           => $notes !== '' ? $notes : null,
                     'time_zone'       => $timeZone,
                     'id'              => $tripId,
-                    'user_id'         => current_user_id(),
                 ]);
 
                 // Changed fields for the history entry. Line breaks are
