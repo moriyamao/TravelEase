@@ -31,7 +31,7 @@ async function signIn(browser, email, password = 'pass1234') {
        (6,'Dee','dee@example.com','${hash}',UTC_TIMESTAMP(),'customer',0);
        INSERT INTO trips (id,user_id,name,destination,start_date,end_date,status,time_zone,budget_currency) VALUES
          (1,1,'Siargao Surf','Siargao','${day(1)}','${day(3)}','planning','Asia/Manila','PHP'),
-         (2,1,'Past Baguio','Baguio','${day(-4)}','${day(-1)}','completed','Asia/Manila','PHP');
+         (2,1,'Past Baguio','Baguio','${day(-3)}','${day(0)}','completed','Asia/Manila','PHP');
        INSERT INTO trip_memberships (trip_id,user_id,role) VALUES (1,1,'owner'),(1,2,'editor'),(1,3,'viewer'),(2,1,'owner'),(2,2,'editor');
        INSERT INTO trip_references (id,trip_id,created_by,title,kind,start_date,status,visibility)
          VALUES (1,1,1,'Island hopping boat','booking','${day(2)}','pending','private');
@@ -101,7 +101,8 @@ async function signIn(browser, email, password = 'pass1234') {
   runWorker();
   ok(sql('SELECT COUNT(*) FROM trip_reminders WHERE auto_key IS NOT NULL') === '5', 'a second run creates no duplicates');
   ok(sql("SELECT TIME(CONVERT_TZ(due_at,'+00:00','+08:00')) FROM trip_reminders WHERE auto_key LIKE 'trip_start:%' LIMIT 1") === '09:00:00', 'trip start reminder is due at 09:00 trip time');
-  // Ben settles up before his reminder is due: it is cancelled, not delivered.
+  // Ben settles up before his reminder is due (the trip ends today, so it is due
+  // tomorrow at 09:00 trip time): it is cancelled, not delivered.
   sql("UPDATE trip_expense_shares SET settled_at = UTC_TIMESTAMP() WHERE traveler_id = 2; UPDATE trip_reminders SET due_at = UTC_TIMESTAMP() - INTERVAL 1 MINUTE WHERE auto_key = 'expenses:2'");
   runWorker();
   ok(sql("SELECT cancelled_at IS NOT NULL FROM trip_reminders WHERE auto_key='expenses:2'") === '1', 'expense reminder cancelled once the share is settled');
