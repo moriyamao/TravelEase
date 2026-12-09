@@ -32,7 +32,7 @@
 .auth-panel-kicker { margin: 0; color: #f0b79d; font-family: var(--mono); font-size: .76rem; letter-spacing: .1em; text-transform: uppercase; }
 .auth-panel-title { max-width: 16ch; margin: .7rem 0 0; color: #fff; font-family: var(--serif); font-size: clamp(2rem, 3.6vw, 3.2rem); font-weight: 600; line-height: 1.05; letter-spacing: -.03em; }
 .auth-panel-route { width: 100%; max-width: 560px; height: auto; }
-.auth-page .auth-container { align-self: center; justify-self: center; width: min(100% - 2rem, 440px); max-width: none; margin: 3rem 0; padding: clamp(1.5rem, 4vw, 2.5rem); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+.auth-page .auth-container { align-self: start; justify-self: center; width: min(100% - 2rem, 440px); max-width: none; margin: clamp(2rem, 9vh, 5.5rem) 0 3rem; padding: clamp(1.5rem, 4vw, 2.5rem); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
 .auth-page .auth-container h1 { margin: 0 0 1.2rem; font-size: clamp(1.6rem, 3vw, 2rem); line-height: 1.1; }
 .auth-page .auth-container button[type="submit"] { width: 100%; min-height: 48px; margin-top: 1.4rem; border: 1px solid var(--stamp); border-radius: 10px; background: var(--stamp); color: #fff; font-size: 1rem; box-shadow: none; }
 .auth-page .auth-container button[type="submit"]:hover { background: var(--stamp-dark); }
