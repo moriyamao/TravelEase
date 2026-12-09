@@ -541,16 +541,6 @@
             }
             Array.prototype.forEach.call(field.labels || [], mark);
         });
-        // Explain the asterisk once at the top of each validated form that has one.
-        document.querySelectorAll('form[data-live-validate]').forEach(function (form) {
-            if (!form.querySelector('.required-mark') || form.querySelector('.required-note')) return;
-            var note = document.createElement('p');
-            note.className = 'required-note';
-            note.innerHTML = '<span class="required-mark" aria-hidden="true">*</span>Required';
-            var first = form.querySelector('label, fieldset');
-            while (first && first.parentNode !== form) first = first.parentNode;   // top level of the form
-            form.insertBefore(note, first || form.firstChild);
-        });
     }
 
     function init() {

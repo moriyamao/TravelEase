@@ -150,18 +150,18 @@ main[tabindex="-1"]:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 
 /* ---- Live form validation (assets/js/form-validation.js) ---- */
-.field-feedback { margin: .35rem 0 0; font-size: .8rem; line-height: 1.4; }
-/* Every validated field keeps a one-line slot for its message, so an error
-   appearing or clearing does not push the rest of the form (or the whole
-   card) up and down. The next label sits a little closer to make up for it. */
-.field-feedback:empty { display: block; min-height: 1.4em; }
-.field-feedback + label, .field-feedback + .password-wrap + label { margin-top: .55rem; }
+.field-feedback { margin: .1rem 0 0; font-size: .75rem; line-height: 1.3; min-height: 1.3em; }
+/* A one-line message fits in the normal gap before the next label, so an
+   error appearing or clearing moves nothing and the form stays compact.
+   Before something other than a label (a link, a button), the empty
+   message keeps its one-line slot instead. */
+.field-feedback:empty:has(+ label) { min-height: 0; margin: 0; }
+.field-feedback:empty + label { margin-top: 1.275rem; }
+.field-feedback:not(:empty) + label { margin-top: .2rem; }
 .field-hint-text { color: var(--ink-muted); }
 .field-error { color: var(--caution); font-weight: 600; }
 /* Error text has no marker; the asterisk marks required fields on their labels. */
 .required-mark { color: var(--caution, #b13c32); font-weight: 700; margin-left: .2em; }
-.required-note { margin: 0 0 .4rem; font-size: .8rem; color: var(--ink-muted, #5b6470); }
-.required-note .required-mark { margin: 0 .2em 0 0; }
 input.is-invalid, select.is-invalid, textarea.is-invalid { border-color: var(--caution) !important; background-color: #fffafa; }
 input.is-valid, textarea.is-valid { border-color: var(--route) !important; }
 input.is-locked, select.is-locked, textarea.is-locked { background-color: var(--paper-deep) !important; cursor: not-allowed; opacity: .6; }

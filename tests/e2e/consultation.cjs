@@ -35,8 +35,8 @@ const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   ok((await g.locator('#email-feedback').innerText()).includes('at least 3 characters before the @'), 'email with fewer than 3 characters before the @ is flagged');
   const marker = await g.evaluate(() => getComputedStyle(document.querySelector('#email-feedback'), '::before').content);
   const starred = await g.locator('label .required-mark').count();
-  ok((marker === 'none' || marker === 'normal') && starred >= 4 && await g.locator('.required-note').count() === 1,
-    'required fields have an asterisk on their label (' + starred + '), with a "* Required" key; error text has no marker');
+  ok((marker === 'none' || marker === 'normal') && starred >= 4 && await g.locator('.required-note').count() === 0,
+    'required fields have an asterisk on their label (' + starred + '); no separate "Required" line; error text has no marker');
   await g.fill('#email', 'rico@example.com');
   ok(await g.locator('.password-toggle').count() === 2, 'password and confirm fields each have a Show button');
   await g.fill('#password', 'rico2026x'); await g.locator('#password').blur();
@@ -114,6 +114,8 @@ const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   const withError = await pos();
   await lp.locator('#password').focus(); await lp.keyboard.type('f');
   ok(posBefore === withError && withError === await pos(), 'sign-in card and button stay still as errors appear and clear (' + posBefore + ')');
+  const gap = await lp.evaluate(() => { const e = document.getElementById('email').getBoundingClientRect(); const l = document.querySelector('label[for=password]').getBoundingClientRect(); return Math.round(l.top - e.bottom); });
+  ok(gap <= 24, 'form stays compact: ' + gap + 'px between a field and the next label, with or without an error');
   for (let i = 0; i < 3; i++) {
     await lp.fill('#email', 'ana@example.com'); await lp.fill('#password', 'wrongpass' + i);
     await lp.click('form[action="/auth/login.php"] button[type=submit]'); await lp.waitForLoadState();
