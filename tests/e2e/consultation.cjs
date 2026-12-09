@@ -107,6 +107,13 @@ const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   const lp = await page();
   await lp.goto(BASE + '/auth/login.php');
   ok(await lp.locator('.password-toggle').count() === 1, 'sign-in password has a Show button');
+  // Errors appearing or clearing must not move the card or the button.
+  const pos = async () => [Math.round((await lp.locator('h1').boundingBox()).y), Math.round((await lp.locator('form[action="/auth/login.php"] button[type=submit]').boundingBox()).y)].join(',');
+  const posBefore = await pos();
+  await lp.locator('#password').focus(); await lp.keyboard.type('f'); await lp.keyboard.press('Backspace'); await lp.locator('#email').focus();
+  const withError = await pos();
+  await lp.locator('#password').focus(); await lp.keyboard.type('f');
+  ok(posBefore === withError && withError === await pos(), 'sign-in card and button stay still as errors appear and clear (' + posBefore + ')');
   for (let i = 0; i < 3; i++) {
     await lp.fill('#email', 'ana@example.com'); await lp.fill('#password', 'wrongpass' + i);
     await lp.click('form[action="/auth/login.php"] button[type=submit]'); await lp.waitForLoadState();

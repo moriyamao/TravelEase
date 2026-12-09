@@ -151,7 +151,11 @@ main[tabindex="-1"]:focus { outline: none; }
 
 /* ---- Live form validation (assets/js/form-validation.js) ---- */
 .field-feedback { margin: .35rem 0 0; font-size: .8rem; line-height: 1.4; }
-.field-feedback:empty { display: none; }
+/* Every validated field keeps a one-line slot for its message, so an error
+   appearing or clearing does not push the rest of the form (or the whole
+   card) up and down. The next label sits a little closer to make up for it. */
+.field-feedback:empty { display: block; min-height: 1.4em; }
+.field-feedback + label, .field-feedback + .password-wrap + label { margin-top: .55rem; }
 .field-hint-text { color: var(--ink-muted); }
 .field-error { color: var(--caution); font-weight: 600; }
 /* Error text has no marker; the asterisk marks required fields on their labels. */

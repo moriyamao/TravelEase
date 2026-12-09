@@ -321,6 +321,12 @@
         });
         var showWhenValid = form.querySelectorAll('[data-show-when-valid]');
 
+        // Reserve each field's message slot now (empty), so the first error does
+        // not change the form's height.
+        checked.forEach(function (f) {
+            if (f.type !== 'checkbox' && f.type !== 'radio' && f.type !== 'hidden') messageEl(f);
+        });
+
         // Values that are already there (sent back by the server) count as touched.
         checked.forEach(function (f) {
             if (f.type !== 'radio' && f.type !== 'checkbox' && f.value.trim() !== '' && f.tagName !== 'SELECT') touched.add(f);
