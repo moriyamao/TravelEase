@@ -2,7 +2,7 @@
 // AI trip ideas (counted in the database, so a new session does not reset
 // them) and readable placeholder text.
 const { chromium } = require('playwright');
-const { BASE, sql, passwordHash } = require('./lib.cjs');
+const { BASE, sql, passwordHash, solveCaptcha } = require('./lib.cjs');
 const results = []; const ok = (c, m) => results.push((c ? 'PASS ' : 'FAIL ') + m);
 
 async function signIn(browser, email) {
@@ -11,7 +11,7 @@ async function signIn(browser, email) {
   const p = await ctx.newPage();
   await p.goto(BASE + '/auth/login.php');
   await p.fill('#email', email); await p.fill('#password', 'pass1234');
-  await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
+  await solveCaptcha(p); await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
   return p;
 }
 

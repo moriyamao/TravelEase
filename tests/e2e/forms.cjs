@@ -1,5 +1,5 @@
 const { chromium } = require('playwright');
-const { BASE, SHOTS, MAIL, STORAGE_KEYS, OUT, sql, passwordHash } = require('./lib.cjs');
+const { BASE, SHOTS, MAIL, STORAGE_KEYS, OUT, sql, passwordHash, solveCaptcha } = require('./lib.cjs');
 const { execSync } = require('child_process');
 const results = []; const ok = (c, m) => results.push((c ? 'PASS ' : 'FAIL ') + m);
 const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -16,7 +16,7 @@ const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   b.newContext = async (o) => { const ctx = await _newContext(o); await ctx.route(/accounts\.google\.com/, r => r.abort()); return ctx; }; const c = await b.newContext(); await c.route(/google|unpkg|tile/, r => r.abort());
   const p = await c.newPage(); const errors = []; p.on('pageerror', e => errors.push(e.message));
   await p.goto(BASE + '/auth/login.php'); await p.fill('#email', 'fe@example.com'); await p.fill('#password', 'pass1234');
-  await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
+  await solveCaptcha(p); await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
 
   // Add activity
   await p.goto(`${BASE}/customer/trips/view.php?id=${T}`);

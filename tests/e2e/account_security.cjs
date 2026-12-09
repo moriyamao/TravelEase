@@ -47,7 +47,7 @@ const lastLink = (re) => { const m = mails().reverse().find(x => re.test(x.textC
   const other = await newPage(B);
   await other.goto(BASE + '/auth/login.php');
   await other.fill('#email', 'maria@example.com'); await other.fill('#password', 'oldpass123');
-  await other.click('form[action="/auth/login.php"] button[type=submit]'); await other.waitForLoadState();
+  await solveCaptcha(other); await other.click('form[action="/auth/login.php"] button[type=submit]'); await other.waitForLoadState();
   ok(other.url().includes('/customer/dashboard.php'), 'second device signed in');
 
   // Scanner opens link first (GET must not consume)
@@ -74,16 +74,16 @@ const lastLink = (re) => { const m = mails().reverse().find(x => re.test(x.textC
   // Old password fails, new works
   await p.goto(BASE + '/auth/login.php');
   await p.fill('#email', 'maria@example.com'); await p.fill('#password', 'oldpass123');
-  await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
+  await solveCaptcha(p); await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
   ok(await p.locator('text=Incorrect email or password').count() === 1, 'old password rejected');
   await p.fill('#password', 'newpass456');
-  await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
+  await solveCaptcha(p); await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
   ok(p.url().includes('/customer/dashboard.php'), 'new password works');
 
   // Device B signs in again for the change-password check
   await other.goto(BASE + '/auth/login.php');
   await other.fill('#email', 'maria@example.com'); await other.fill('#password', 'newpass456');
-  await other.click('form[action="/auth/login.php"] button[type=submit]'); await other.waitForLoadState();
+  await solveCaptcha(other); await other.click('form[action="/auth/login.php"] button[type=submit]'); await other.waitForLoadState();
 
   // Change password from profile
   await p.goto(BASE + '/profile.php#password');

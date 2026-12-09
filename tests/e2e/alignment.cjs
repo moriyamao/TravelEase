@@ -4,7 +4,7 @@
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
 const fs = require('fs');
-const { BASE, MAIL, sql, passwordHash } = require('./lib.cjs');
+const { BASE, MAIL, sql, passwordHash, solveCaptcha } = require('./lib.cjs');
 const results = []; const ok = (c, m) => results.push((c ? 'PASS ' : 'FAIL ') + m);
 const mails = () => fs.existsSync(MAIL) ? fs.readFileSync(MAIL, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse) : [];
 const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -16,7 +16,7 @@ async function signIn(browser, email, password = 'pass1234') {
   const p = await ctx.newPage();
   await p.goto(BASE + '/auth/login.php');
   await p.fill('#email', email); await p.fill('#password', password);
-  await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
+  await solveCaptcha(p); await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
   return p;
 }
 

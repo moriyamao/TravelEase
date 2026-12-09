@@ -2,7 +2,7 @@
 // signed in where needed, with a trip that has real content. A page passes
 // when it loads without errors and nothing makes the page scroll sideways.
 const { chromium } = require('playwright');
-const { BASE, SHOTS, sql, passwordHash } = require('./lib.cjs');
+const { BASE, SHOTS, sql, passwordHash, solveCaptcha } = require('./lib.cjs');
 const results = []; const ok = (c, m) => results.push((c ? 'PASS ' : 'FAIL ') + m);
 
 (async () => {
@@ -46,7 +46,7 @@ const results = []; const ok = (c, m) => results.push((c ? 'PASS ' : 'FAIL ') + 
       if (who === 'rosa') {
         await page.goto(BASE + '/auth/login.php');
         await page.fill('#email', 'rosa@example.com'); await page.fill('#password', 'pass1234');
-        await page.click('form[action="/auth/login.php"] button[type=submit]'); await page.waitForLoadState();
+        await solveCaptcha(page); await page.click('form[action="/auth/login.php"] button[type=submit]'); await page.waitForLoadState();
       }
       for (const path of paths) {
         errors.length = 0;
