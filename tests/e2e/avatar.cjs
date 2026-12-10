@@ -1,5 +1,5 @@
 const { chromium } = require('playwright');
-const { BASE, SHOTS, MAIL, STORAGE_KEYS, OUT, sql, passwordHash } = require('./lib.cjs');
+const { BASE, SHOTS, MAIL, STORAGE_KEYS, OUT, sql, passwordHash, solveCaptcha } = require('./lib.cjs');
 const { execSync } = require('child_process');
 const results = []; const ok = (c, m) => results.push((c ? 'PASS ' : 'FAIL ') + m);
 // Two tiny PNG fixtures (8x8, red and blue).
@@ -16,7 +16,7 @@ fs.writeFileSync(OUT + '/red.png', png([200, 40, 40])); fs.writeFileSync(OUT + '
   const _newContext = b.newContext.bind(b);
   b.newContext = async (o) => { const ctx = await _newContext(o); await ctx.route(/accounts\.google\.com/, r => r.abort()); return ctx; }; const c = await b.newContext(); await c.route(/google/, r => r.abort()); const p = await c.newPage();
   await p.goto(BASE + '/auth/login.php'); await p.fill('#email', 'pia@example.com'); await p.fill('#password', 'pass1234');
-  await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
+  await solveCaptcha(p); await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
   await p.goto(BASE + '/profile.php');
   ok(await p.locator('.profile-picture-placeholder').isVisible(), 'lost legacy file shows placeholder, not broken image');
   await p.setInputFiles('#profile_picture', OUT + '/red.png'); await p.locator('form[action="/profile.php"] button[type=submit]').click(); await p.waitForLoadState();
@@ -35,7 +35,7 @@ fs.writeFileSync(OUT + '/red.png', png([200, 40, 40])); fs.writeFileSync(OUT + '
   // Another user cannot see Pia's picture
   const c2 = await b.newContext(); await c2.route(/google/, r => r.abort()); const o = await c2.newPage();
   await o.goto(BASE + '/auth/login.php'); await o.fill('#email', 'o@example.com'); await o.fill('#password', 'pass1234');
-  await o.click('form[action="/auth/login.php"] button[type=submit]'); await o.waitForLoadState();
+  await solveCaptcha(o); await o.click('form[action="/auth/login.php"] button[type=submit]'); await o.waitForLoadState();
   ok((await o.request.get(BASE + '/account/avatar.php')).status() === 404, 'other user gets 404 (no picture of their own)');
   ok((await (await b.newContext()).request.get(BASE + '/account/avatar.php', { maxRedirects: 0 })).status() === 302, 'guest redirected to sign-in');
   console.log(results.join('\n')); await b.close();

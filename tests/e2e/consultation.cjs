@@ -23,7 +23,7 @@ const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   const signIn = async (email, password = 'pass1234') => {
     const p = await page();
     await p.goto(BASE + '/auth/login.php'); await p.fill('#email', email); await p.fill('#password', password);
-    await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
+    await solveCaptcha(p); await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
     return p;
   };
 
@@ -116,12 +116,11 @@ const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   ok(posBefore === withError && withError === await pos(), 'sign-in card and button stay still as errors appear and clear (' + posBefore + ')');
   const gap = await lp.evaluate(() => { const e = document.getElementById('email').getBoundingClientRect(); const l = document.querySelector('label[for=password]').getBoundingClientRect(); return Math.round(l.top - e.bottom); });
   ok(gap <= 24, 'form stays compact: ' + gap + 'px between a field and the next label, with or without an error');
-  for (let i = 0; i < 3; i++) {
-    await lp.fill('#email', 'ana@example.com'); await lp.fill('#password', 'wrongpass' + i);
-    await lp.click('form[action="/auth/login.php"] button[type=submit]'); await lp.waitForLoadState();
-  }
-  ok(await lp.locator('#captcha_answer').count() === 1, 'security check appears after 3 failed sign-ins');
-  await lp.fill('#email', 'ana@example.com'); await lp.fill('#password', 'pass1234'); await solveCaptcha(lp);
+  ok(await lp.locator('#captcha_answer').count() === 1, 'sign-in always shows the security check');
+  await lp.fill('#email', 'ana@example.com'); await lp.fill('#password', 'pass1234'); await lp.fill('#captcha_answer', '99');
+  await lp.click('form[action="/auth/login.php"] button[type=submit]'); await lp.waitForLoadState();
+  ok(lp.url().includes('/auth/login.php') && (await lp.locator('ul.form-errors').innerText()).includes('security check'), 'correct password but wrong security check answer is refused');
+  await lp.fill('#password', 'pass1234'); await solveCaptcha(lp);
   await lp.click('form[action="/auth/login.php"] button[type=submit]'); await lp.waitForLoadState();
   ok(lp.url().includes('/customer/dashboard.php'), 'correct password with the security check signs in');
 
@@ -143,7 +142,7 @@ const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   const idle = await page();
   await idle.clock.install();
   await idle.goto(BASE + '/auth/login.php'); await idle.fill('#email', 'ana@example.com'); await idle.fill('#password', 'pass1234');
-  await idle.click('form[action="/auth/login.php"] button[type=submit]'); await idle.waitForLoadState();
+  await solveCaptcha(idle); await idle.click('form[action="/auth/login.php"] button[type=submit]'); await idle.waitForLoadState();
   const idleSeconds = Number(await idle.locator('script[data-idle]').getAttribute('data-idle'));
   await idle.clock.fastForward((idleSeconds - 20) * 1000);
   ok(await idle.locator('#idle-warning').isVisible() && (await idle.locator('#idle-warning').innerText()).includes('signed out in'), `idle warning appears before the ${idleSeconds}-second timeout`);

@@ -1,5 +1,5 @@
 const { chromium } = require('playwright');
-const { BASE, SHOTS, MAIL, STORAGE_KEYS, OUT, sql, passwordHash } = require('./lib.cjs');
+const { BASE, SHOTS, MAIL, STORAGE_KEYS, OUT, sql, passwordHash, solveCaptcha } = require('./lib.cjs');
 const fs = require('fs');
 const { execSync } = require('child_process');
 const results = []; const ok = (c, m) => results.push((c ? 'PASS ' : 'FAIL ') + m);
@@ -34,7 +34,7 @@ const hash = passwordHash();
     await ctx.route(/open\.er-api\.com/, r => r.fulfill({ json: r.request().url().endsWith('/VND') ? { result: 'success', rates: { PHP: 0.0023, USD: 0.00004 } } : { result: 'success', rates: { VND: 430, TWD: 0.55, AED: 0.063, USD: 0.0171 } }, headers: { 'access-control-allow-origin': '*' } }));
     const p = await ctx.newPage(); p.on('pageerror', e => errors.push(email + ': ' + e.message));
     await p.goto(BASE + '/auth/login.php'); await p.fill('#email', email); await p.fill('#password', 'pass1234');
-    await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
+    await solveCaptcha(p); await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
     return p;
   };
 

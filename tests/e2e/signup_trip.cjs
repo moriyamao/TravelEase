@@ -32,7 +32,9 @@ const mails = () => fs.readFileSync(MAIL, 'utf8').trim().split('\n').filter(Bool
   await page.fill('#email', 'nobody@example.com');
   ok(await signIn.isDisabled(), 'sign in still disabled with only email');
   await page.fill('#password', 'x');
-  ok(await signIn.isEnabled(), 'sign in enabled once both have input');
+  ok(await signIn.isDisabled(), 'sign in still disabled until the security check is answered');
+  await solveCaptcha(page);
+  ok(await signIn.isEnabled(), 'sign in enabled once email, password and security check are filled');
 
   // Register: sequential + live errors
   await page.goto(BASE + '/auth/register.php');
@@ -99,7 +101,7 @@ const mails = () => fs.readFileSync(MAIL, 'utf8').trim().split('\n').filter(Bool
   await page.goto(BASE + '/auth/login.php');
   await page.fill('#email', 'juan@example.com');
   await page.fill('#password', 'abcdefg1');
-  await signIn.click();
+  await solveCaptcha(page); await signIn.click();
   await page.waitForLoadState();
   ok(await page.locator('text=Please verify your email').count() === 1, 'unverified login error');
   ok(await page.locator('button:has-text("Resend verification email")').isVisible(), 'resend button appears only for unverified error');
@@ -122,7 +124,7 @@ const mails = () => fs.readFileSync(MAIL, 'utf8').trim().split('\n').filter(Bool
   await page.goto(BASE + '/auth/login.php');
   await page.fill('#email', 'juan@example.com');
   await page.fill('#password', 'abcdefg1');
-  await signIn.click();
+  await solveCaptcha(page); await signIn.click();
   await page.waitForLoadState();
   ok(page.url().includes('/customer/dashboard.php'), 'verified user signs in to dashboard');
   await page.goto(BASE + '/public/index.php');

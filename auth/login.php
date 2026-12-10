@@ -9,9 +9,6 @@ require_once __DIR__ . '/../includes/signin_history.php';
 require_once __DIR__ . '/../includes/captcha.php';
 require_once __DIR__ . '/../includes/pending_registration.php';
 
-// A security check is added after this many failed sign-ins in this browser.
-const LOGIN_CAPTCHA_AFTER = 3;
-$loginCaptcha = (int) ($_SESSION['login_failures'] ?? 0) >= LOGIN_CAPTCHA_AFTER;
 
 if (is_logged_in()) {
     header('Location: /includes/redirect_dashboard.php');
@@ -91,7 +88,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // (no password set) — treat that the same as a failed login
             // here rather than passing null into password_verify().
             $pending = !$user ? pending_registration_find($pdo, $email) : null;
-            if ($loginCaptcha && !captcha_verify('login')) {
+            // Every password sign-in needs the security check (Google sign-in
+            // is verified by Google instead).
+            if (!captcha_verify('login')) {
                 $refundSlots();   // not a password guess
                 $errors[] = CAPTCHA_ERROR;
             } elseif ($pending && password_verify($password, (string) $pending['password_hash'])) {
@@ -109,12 +108,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 // The reserved slots stay counted: this is a failure.
                 $errors[] = 'Incorrect email or password.';
-                $_SESSION['login_failures'] = (int) ($_SESSION['login_failures'] ?? 0) + 1;
             } elseif (!password_verify($password, $user['password_hash'])) {
                 record_login_event($pdo, (int) $user['id'], 'password', 'wrong_password');
                 // The reserved slots stay counted: this is a failure.
                 $errors[] = 'Incorrect email or password.';
-                $_SESSION['login_failures'] = (int) ($_SESSION['login_failures'] ?? 0) + 1;
             } elseif ($user['email_verified_at'] === null) {
                 $refundSlots();   // correct password: not a failure
                 record_login_event($pdo, (int) $user['id'], 'password', 'unverified');
@@ -125,7 +122,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $refundSlots();   // successful sign-in: not a failure
                 record_login_event($pdo, (int) $user['id'], 'password', 'success');
                 record_last_login($pdo, (int) $user['id']);
-                unset($_SESSION['login_failures']);
                 session_regenerate_id(true);
                 unset($_SESSION['csrf_token']);   // a new form token for the signed-in session
                $_SESSION['user_id']    = (int) $user['id'];
@@ -194,9 +190,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <label for="password">Password</label>
             <input type="password" id="password" name="password" required autocomplete="current-password" data-label="Password">
             <p class="auth-forgot"><a href="/auth/forgot_password.php">Forgot password?</a></p>
-            <?php if ((int) ($_SESSION['login_failures'] ?? 0) >= LOGIN_CAPTCHA_AFTER): ?>
-                <?= captcha_field('login') ?>
-            <?php endif; ?>
+            <?= captcha_field('login') ?>
 
             <button type="submit">Sign in</button>
         </form>

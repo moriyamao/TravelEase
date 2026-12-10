@@ -1,6 +1,6 @@
 <?php
 /**
- * CAPTCHA for the public forms (sign-up, sign-in after failed attempts,
+ * CAPTCHA for the public forms (sign-up, sign-in,
  * forgot password, resend verification). Keeps bots and scripted sign-ups
  * from filling the database.
  *

@@ -34,9 +34,9 @@ const mails = () => fs.readFileSync(MAIL, 'utf8').trim().split('\n').filter(Bool
 
   await p.goto(BASE + '/auth/login.php');
   await p.fill('#email', 'lia@example.com'); await p.fill('#password', 'wrongpass9');
-  await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
+  await solveCaptcha(p); await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
   await p.fill('#password', 'Trip2026go');
-  await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
+  await solveCaptcha(p); await p.click('form[action="/auth/login.php"] button[type=submit]'); await p.waitForLoadState();
   const ev = sql(`SELECT GROUP_CONCAT(CONCAT(outcome,'|',ip_address,'|',ip_verified) ORDER BY id) FROM login_events`);
   ok(ev === 'wrong_password|8.8.8.8|0,success|8.8.8.8|0', 'sign-ins recorded with reported IP: ' + ev);
 
@@ -76,7 +76,7 @@ const mails = () => fs.readFileSync(MAIL, 'utf8').trim().split('\n').filter(Bool
   sql(`INSERT INTO users (name,email,password_hash,email_verified_at,role) VALUES ('Ada Admin','admin@example.com','${passwordHash()}',UTC_TIMESTAMP(),'admin')`);
   const a = await (await ctx()).newPage(); a.on('pageerror', e => errors.push(e.message));
   await a.goto(BASE + '/auth/login.php'); await a.fill('#email', 'admin@example.com'); await a.fill('#password', 'pass1234');
-  await a.click('form[action="/auth/login.php"] button[type=submit]'); await a.waitForLoadState();
+  await solveCaptcha(a); await a.click('form[action="/auth/login.php"] button[type=submit]'); await a.waitForLoadState();
   await a.click('a[href="/admin/insights.php"]'); await a.waitForLoadState();
   const counts = await a.locator('.funnel-count').allInnerTexts();
   ok(counts.join(',') === '1,1,1,1,1', 'funnel totals shown: ' + counts.join(','));
