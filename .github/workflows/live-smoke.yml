@@ -1,0 +1,76 @@
+name: Live site check (temporary)
+on:
+  push:
+    branches: ['smoke/**']
+permissions: {}
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Wake the site (free plan sleeps when idle)
+        run: for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w "%{http_code}\n" --max-time 60 https://travelease-zp7o.onrender.com/public/index.php && break; sleep 10; done
+      - name: Check pages, protections and headers
+        run: |
+          B=https://travelease-zp7o.onrender.com
+          fail=0
+          check() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1"; fail=1; fi; }
+          code() { curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$@"; }
+          body() { curl -s --max-time 30 "$@"; }
+          for p in /public/index.php /public/demo.php /public/information.php /public/feedback.php /auth/login.php /auth/register.php /auth/forgot_password.php /auth/resend_verification.php; do
+            h=$(body $B$p); c=$(code $B$p)
+            check "$p loads (HTTP $c)" '[ "$c" = 200 ]'
+            check "$p has no PHP errors" '! echo "$h" | grep -qiE "(Fatal error|Warning:|Notice:|Deprecated:|Uncaught)"'
+          done
+          for p in /auth/login.php /auth/register.php /auth/forgot_password.php /auth/resend_verification.php; do
+            check "$p shows the Cloudflare security check" 'body $B$p | grep -q "cf-turnstile"'
+          done
+          check "landing page shows ratings and updates" 'body $B/public/index.php | grep -q "id=\"ratings\""'
+          check "/ goes to the landing page" '[ "$(curl -s -o /dev/null -w "%{redirect_url}" $B/)" != "" ] || body $B/ | grep -q landing'
+          c=$(code $B/customer/dashboard.php); check "dashboard needs sign-in (HTTP $c)" '[ "$c" = 302 ] || [ "$c" = 303 ]'
+          c=$(code $B/admin/audit.php); check "admin audit log needs sign-in (HTTP $c)" '[ "$c" = 302 ] || [ "$c" = 303 ]'
+          c=$(code $B/admin/pending.php); check "admin pending sign-ups needs sign-in (HTTP $c)" '[ "$c" = 302 ] || [ "$c" = 303 ]'
+          c=$(code -X POST $B/jobs/reminders.php); check "reminder job refuses requests without the key (HTTP $c)" '[ "$c" = 403 ]'
+          c=$(code $B/.env); check ".env is not served (HTTP $c)" '[ "$c" = 403 ] || [ "$c" = 404 ]'
+          c=$(code $B/database/schema.sql); check "database files are not served (HTTP $c)" '[ "$c" = 403 ] || [ "$c" = 404 ]'
+          c=$(code $B/includes/auth.php); check "include files are not served (HTTP $c)" '[ "$c" = 403 ] || [ "$c" = 404 ]'
+          hdr=$(curl -sI $B/auth/login.php)
+          check "security headers sent" 'echo "$hdr" | grep -qi "x-frame-options: DENY" && echo "$hdr" | grep -qi "x-content-type-options: nosniff"'
+          check "HTTPS enforced (HSTS)" 'echo "$hdr" | grep -qi "strict-transport-security"'
+          check "session cookie is HttpOnly and Secure" 'echo "$hdr" | grep -i "set-cookie" | grep -qi "httponly" && echo "$hdr" | grep -i "set-cookie" | grep -qi "secure"'
+          check "stylesheets are re-checked after deploys (no stale CSS)" 'curl -sI $B/assets/css/app.css | grep -qi "cache-control: no-cache"'
+          # A sign-up without the security check must be refused and create nothing.
+          jar=$(mktemp); tok=$(curl -s -c $jar $B/auth/register.php | grep -o 'name="csrf_token" value="[^"]*"' | head -1 | sed 's/.*value="//;s/"//')
+          r=$(curl -s -b $jar -c $jar -X POST $B/auth/register.php --data-urlencode "csrf_token=$tok" --data-urlencode "name=Smoke Test" --data-urlencode "email=smoke-check@example.com" --data-urlencode "password=Harbor-Lantern42" --data-urlencode "confirm_password=Harbor-Lantern42")
+          check "sign-up without the security check is refused" 'echo "$r" | grep -q "complete the security check"'
+          r=$(curl -s -b $jar -c $jar -X POST $B/auth/register.php --data-urlencode "csrf_token=$tok" --data-urlencode "name=Smoke Test" --data-urlencode "email=a@gmail.com" --data-urlencode "password=smoke2026" --data-urlencode "confirm_password=smoke2026")
+          check "server refuses a@gmail.com and a password with the name" 'echo "$r" | grep -q "at least 3 characters before the @" && echo "$r" | grep -q "must not contain your name"'
+          tok=$(curl -s -c $jar $B/auth/login.php | grep -o 'name="csrf_token" value="[^"]*"' | head -1 | sed 's/.*value="//;s/"//')
+          r=$(curl -s -b $jar -X POST $B/auth/login.php --data-urlencode "csrf_token=$tok" --data-urlencode "email=smoke-check@example.com" --data-urlencode "password=whatever1")
+          check "sign-in without the security check is refused" 'echo "$r" | grep -q "complete the security check"'
+          exit $fail
+      - name: Check the Cloudflare widget renders in a real browser
+        run: |
+          npm install --no-save playwright@1.63.0 >/dev/null 2>&1 && npx playwright install chromium >/dev/null 2>&1
+          cat > w.cjs <<'JS'
+          const { chromium } = require('playwright');
+          (async () => {
+            const b = await chromium.launch(); const p = await b.newPage(); const errs = [];
+            p.on('pageerror', e => errs.push(e.message));
+            await p.goto('https://travelease-zp7o.onrender.com/auth/login.php', { waitUntil: 'networkidle', timeout: 60000 });
+            await p.waitForTimeout(4000);
+            const frames = p.frames().filter(f => f.url().includes('challenges.cloudflare.com')).length;
+            const stars = await p.locator('label .required-mark').count();
+            const eye = await p.locator('.password-toggle').count();
+            await p.screenshot({ path: 'login.png', fullPage: true });
+            console.log((frames > 0 ? 'PASS' : 'FAIL') + ' Cloudflare Turnstile widget loaded (' + frames + ' frame)');
+            console.log((stars >= 2 ? 'PASS' : 'FAIL') + ' required fields marked with * (' + stars + ')');
+            console.log((eye === 1 ? 'PASS' : 'FAIL') + ' password Show button present');
+            console.log((errs.length === 0 ? 'PASS' : 'FAIL') + ' no page script errors ' + errs.join(' | '));
+            await b.close();
+          })();
+          JS
+          node w.cjs | tee out.txt; ! grep -q '^FAIL' out.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: login-screenshot, path: login.png, if-no-files-found: ignore }
