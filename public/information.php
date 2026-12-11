@@ -1,11 +1,23 @@
 <?php
 /**
- * FR-36: public information page (no sign-in needed). One page with the
- * terms of use, privacy notice, AI disclaimer and third-party services.
- * It describes what this academic app actually does; it is not a legal
- * contract and nothing here asks the reader to accept anything.
+ * Public information page (no sign-in needed): Terms of Service, Privacy
+ * Policy, AI disclaimer and third-party services.
+ *
+ * DRAFT FOR LEGAL REVIEW: written to describe what the service actually
+ * does. Have a lawyer review it, especially for the Data Privacy Act of 2012
+ * (RA 10173), before relying on it commercially.
+ *
+ * The operator name and contact addresses come from BUSINESS_NAME,
+ * SUPPORT_EMAIL and PRIVACY_EMAIL, so a new owner can change them without
+ * editing this page.
  */
-$updated = 'December 4, 2026';
+require_once __DIR__ . '/../config/env.php';
+$updated = 'December 11, 2026';
+$h = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+$operator = getenv('BUSINESS_NAME') ?: 'TravelEase';
+$supportEmail = filter_var(getenv('SUPPORT_EMAIL') ?: '', FILTER_VALIDATE_EMAIL) ?: null;
+$privacyEmail = filter_var(getenv('PRIVACY_EMAIL') ?: '', FILTER_VALIDATE_EMAIL) ?: $supportEmail;
+$mailto = fn(?string $e, string $fallback) => $e !== null ? '<a href="mailto:' . $h($e) . '">' . $h($e) . '</a>' : $fallback;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -26,25 +38,31 @@ $updated = 'December 4, 2026';
             <a href="/auth/login.php">Sign in</a>
         </header>
 
-        <h1>About TravelEase: terms, privacy, AI and services</h1>
+        <h1>Terms of Service and Privacy Policy</h1>
         <p class="info-updated">Last updated: <?= htmlspecialchars($updated, ENT_QUOTES, 'UTF-8') ?></p>
         <p class="info-lead">
-            TravelEase is an academic project built for a university course. It is a trip planner for
-            individuals and invited travel companions. It does not sell or book travel, take payments or
-            move money. This page explains, in plain language, how it works and what happens to your information.
-            It is not a legal contract and does not claim compliance with any particular law.
+            TravelEase is an online planner for trips and group plans, operated by <?= $h($operator) ?> ("we", "us").
+            It helps individuals and the people they invite organize schedules, budgets, shared expenses, places
+            and reminders. It does not sell or book travel or tickets, take payments or move money. By creating an
+            account or using TravelEase you agree to these Terms of Service, and you acknowledge how we handle your
+            information as described in the Privacy Policy below. If you do not agree, please do not use the service.
         </p>
 
         <nav class="info-toc" aria-label="On this page">
-            <a href="#terms">Terms of use</a>
-            <a href="#privacy">Privacy</a>
+            <a href="#terms">Terms of Service</a>
+            <a href="#privacy">Privacy Policy</a>
             <a href="#ai">AI disclaimer</a>
             <a href="#services">Third-party services</a>
             <a href="#requests">Your requests and contact</a>
         </nav>
 
         <section id="terms" aria-labelledby="terms-heading">
-            <h2 id="terms-heading">Terms of use</h2>
+            <h2 id="terms-heading">Terms of Service</h2>
+            <h3>Who can use TravelEase</h3>
+            <p>
+                You must be at least 18 years old, or have the permission of a parent or guardian who agrees to these terms
+                for you. You must give accurate account information and keep it up to date.
+            </p>
             <h3>What the service is</h3>
             <p>
                 You can create trips, plan a day-by-day itinerary, track a budget and shared expenses, save places on a map,
@@ -71,16 +89,46 @@ $updated = 'December 4, 2026';
                 Don't use TravelEase to harass others, store unlawful content, try to access trips or accounts that aren't
                 yours, or overload or attack the service. Accounts that do may be suspended or deleted by an administrator.
             </p>
-            <h3>No guarantees</h3>
+            <h3>Your content</h3>
             <p>
-                This is a student project provided as it is. Features may change, break or be removed, and the service may be
-                unavailable. Reminders and emails can be late or not arrive. Keep your own copies of anything important,
-                such as tickets, booking confirmations and travel documents.
+                You keep ownership of what you add to TravelEase. You give us permission to store, process and display it only
+                as needed to run the service for you and the people you share it with. You are responsible for having the right
+                to share what you upload, including other people's details.
             </p>
+            <h3>Service availability and disclaimer</h3>
+            <p>
+                TravelEase is provided "as is" and "as available". We work to keep it running, but features may change or be
+                removed, the service may be temporarily unavailable, and reminders and emails can be late or not arrive. AI
+                suggestions, place details, weather and exchange rates come from third parties and may be wrong. Keep your own
+                copies of anything important, such as tickets, booking confirmations and travel documents, and check details
+                yourself before relying on them.
+            </p>
+            <h3>Limitation of liability</h3>
+            <p>
+                To the extent allowed by law, we are not liable for indirect or consequential losses, or for losses caused by
+                information you or other users enter, by third-party services, or by events outside our reasonable control.
+                Nothing in these terms limits rights you have under Philippine consumer protection law that cannot be waived.
+            </p>
+            <h3>Suspension and termination</h3>
+            <p>
+                You can stop using TravelEase and delete your account at any time from your Profile page. We may suspend or
+                close accounts that break these terms or put other users or the service at risk.
+            </p>
+            <h3>Changes to these terms</h3>
+            <p>
+                We may update these terms. The date at the top shows the latest version. For significant changes we will give
+                notice in the app before they take effect. Continuing to use TravelEase after a change means you accept it.
+            </p>
+            <h3>Governing law</h3>
+            <p>These terms are governed by the laws of the Republic of the Philippines.</p>
         </section>
 
         <section id="privacy" aria-labelledby="privacy-heading">
-            <h2 id="privacy-heading">Privacy</h2>
+            <h2 id="privacy-heading">Privacy Policy</h2>
+            <p>
+                <?= $h($operator) ?> is the personal information controller for TravelEase. We process personal information in line
+                with the Data Privacy Act of 2012 (Republic Act No. 10173) and its implementing rules.
+            </p>
             <h3>What is stored</h3>
             <ul>
                 <li>Your account: name, email address, a hashed password (or your Google account ID), role, email-verification status and notification settings.</li>
@@ -132,15 +180,41 @@ $updated = 'December 4, 2026';
             </p>
             <h3>Storage and security</h3>
             <p>
-                Passwords are hashed, pages are served over HTTPS in production, and every trip page checks your access.
-                No independent security audit has been done. We don't publish a guaranteed retention period or a tested backup
-                and restore schedule, so don't rely on TravelEase as the only place you keep something.
+                Passwords are hashed, pages are served over HTTPS, sign-up and sign-in are protected by a security check, and
+                every trip page checks your access. Sign-ups that are never verified are deleted after 48 hours. We have not yet
+                had an independent security audit. If a personal data breach occurs that the law requires us to report, we will
+                notify the National Privacy Commission and affected users within the period the law sets.
             </p>
             <h3>Email</h3>
             <p>
                 Email is used to verify your address and, only if you turn it on in your notification settings, to tell you a
                 reminder is due. Reminder emails are off by default and say only that a reminder is due, with a link to sign in.
                 TravelEase does not send marketing email.
+            </p>
+            <h3>Why we use your information</h3>
+            <ul>
+                <li>To provide the service you signed up for: your account, your plans and sharing them with the people you choose.</li>
+                <li>To keep accounts and the service secure: sign-in history, security checks, rate limits and the audit log.</li>
+                <li>With your consent, which you can withdraw at any time in your settings: optional reminder emails.</li>
+            </ul>
+            <h3>How long we keep it</h3>
+            <p>
+                Account and plan content stays until you delete it or your account. Sign-in history is kept for 90 days, cached
+                approximate locations for 30 days, and unverified sign-ups for 48 hours. Our hosting providers keep their own
+                backups for limited periods under their policies.
+            </p>
+            <h3>Information sent abroad</h3>
+            <p>
+                Our hosting, database, file storage, email and AI providers are mostly in the United States, so your information
+                is processed there under their security and privacy commitments (see Third-party services).
+            </p>
+            <h3>Your rights</h3>
+            <p>
+                Under the Data Privacy Act you have the right to be informed, to access your information, to object, to have
+                errors corrected, to have your information erased or blocked, to data portability, and to claim damages. You can
+                use most of these yourself: edit your profile, download your data as a file, and delete your account on your
+                Profile page. For anything else, contact us (see below). You may also file a complaint with the National Privacy
+                Commission (privacy.gov.ph).
             </p>
         </section>
 
@@ -203,7 +277,7 @@ $updated = 'December 4, 2026';
                 <dt>ipapi.co</dt>
                 <dd>Gives the approximate city, region and country for the IP address of a sign-in, when you or an administrator view sign-in history. Our server sends it only that IP address. Private and local addresses are never sent, and results are cached for 30 days.</dd>
                 <dt>GitHub Actions</dt>
-                <dd>A scheduled job calls TravelEase about every five minutes to process due reminders and remove retired document files, and an administrator can run a database migration check the same way. The calls carry only a secret job key, not personal information.</dd>
+                <dd>A scheduled job calls TravelEase regularly to process due reminders and remove retired document files, and an administrator can run a database migration check the same way. The calls carry only a secret job key, not personal information.</dd>
             </dl>
             <p>Each service handles information under its own terms and privacy policy.</p>
         </section>
@@ -220,11 +294,16 @@ $updated = 'December 4, 2026';
                 administrator.
             </p>
             <p>
-                Signed-in users can reach staff through the support chat. If you can't sign in, contact the TravelEase project team
-                through the channel where you were given access to this project.
+                Signed-in users can reach our support team through the support chat. You can also email
+                <?= $mailto($supportEmail, 'us through the support chat') ?>.
             </p>
             <p>
-                This page may change as the project changes. The date at the top shows when it was last updated.
+                <strong>Privacy and data protection requests:</strong> contact our Data Protection Officer at
+                <?= $mailto($privacyEmail, 'the support chat (marked "Privacy request")') ?>. We answer requests within the
+                period the law sets.
+            </p>
+            <p>
+                This page may change as the service changes. The date at the top shows when it was last updated.
             </p>
         </section>
     </main>
