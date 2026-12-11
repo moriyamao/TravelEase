@@ -52,6 +52,10 @@ const TRIP_ACTIVITY_EVENTS = [
     'reference_deleted'     => '{actor} removed a booking',
     'support_access_shared'  => '{actor} shared this trip with TravelEase support',
     'support_access_revoked' => '{actor} stopped sharing this trip with TravelEase support',
+    'guest_added'           => '{actor} added {details} to the guest list',
+    'guest_removed'         => '{actor} removed {details} from the guest list',
+    'guest_link_created'    => '{actor} made a new RSVP link for {details}',
+    'guest_rsvp'            => 'RSVP: {details}',
 ];
 
 const TRIP_ROLE_LABELS = [

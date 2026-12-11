@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/trip_membership.php';
 require_once __DIR__ . '/../../includes/trip_export.php';
+require_once __DIR__ . '/../../includes/plan_kind.php';
 
 require_role(['customer']);
 $tripId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -15,6 +16,7 @@ if (!$tripId) {
 $pdo = get_db_connection();
 require_trip_permission($pdo, $tripId, 'view');
 $trip = load_trip_for_export($pdo, $tripId);
+$printWord = plan_word(plan_kind_of($pdo, $tripId), 'Itinerary');
 if (!$trip) {
     http_response_code(404);
     die('Trip not found.');
@@ -36,7 +38,7 @@ $length = $start->diff(new DateTimeImmutable($trip['end_date']))->days + 1;
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $h($trip['name']) ?> — Itinerary — TravelEase</title>
+    <title><?= $h($trip['name']) ?> — <?= $h($printWord) ?> — TravelEase</title>
     <link rel="icon" href="/assets/images/travelease-logo-mark.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/assets/css/tokens.css">
     <link rel="stylesheet" href="/assets/css/app.css">
@@ -49,7 +51,7 @@ $length = $start->diff(new DateTimeImmutable($trip['end_date']))->days + 1;
     </div>
     <main class="print-sheet" id="main-content">
         <header class="print-header">
-            <p class="print-brand">TravelEase itinerary</p>
+            <p class="print-brand">TravelEase <?= $h(strtolower($printWord)) ?></p>
             <h1><?= $h($trip['name']) ?></h1>
             <p class="print-meta"><?= $h($trip['destination']) ?> · <?= $h($start->format('M j')) ?> – <?= $h((new DateTimeImmutable($trip['end_date']))->format('M j, Y')) ?> · <?= $length ?> <?= $length === 1 ? 'day' : 'days' ?> · Times in <?= $h(str_replace('_', ' ', $trip['time_zone'])) ?></p>
         </header>

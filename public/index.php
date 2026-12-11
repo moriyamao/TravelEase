@@ -35,8 +35,8 @@ $lh = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TravelEase — Plan trips together, all in one place</title>
-    <meta name="description" content="TravelEase keeps your trip dates, day-by-day itinerary, budget, shared expenses and travel companions in one calm place.">
+    <title>TravelEase — Plan trips and events together, all in one place</title>
+    <meta name="description" content="TravelEase keeps trips and events in one calm place: day-by-day plans, budgets, shared expenses, checklists, and a guest list with RSVP links.">
     <link rel="icon" href="/assets/images/travelease-logo-mark.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/assets/css/tokens.css">
     <link rel="stylesheet" href="/assets/css/app.css">
@@ -65,8 +65,8 @@ $lh = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
         <section class="landing-hero">
             <div class="landing-hero-copy">
                 <p class="landing-kicker">Plan · organize · go</p>
-                <h1>Your whole trip, in one calm place.</h1>
-                <p class="landing-lead">Dates, day-by-day plans, budgets and the friends you travel with. TravelEase replaces the scattered notes, spreadsheets and group chats.</p>
+                <h1>Your trips and events, in one calm place.</h1>
+                <p class="landing-lead">A weekend away, a birthday, a wedding or a company outing: dates, schedules, budgets, checklists and the people involved. TravelEase replaces the scattered notes, spreadsheets and group chats.</p>
                 <div class="landing-cta-row">
                     <a class="landing-btn" href="/auth/register.php">Start planning for free</a>
                     <a class="landing-btn landing-btn-ghost" href="/public/demo.php">See a demo trip</a>
@@ -119,12 +119,12 @@ $lh = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
             <p><strong>Itineraries</strong> by day</p>
             <p><strong>Budgets</strong> that add up</p>
             <p><strong>Shared</strong> with your group</p>
-            <p><strong>Maps</strong> of your places</p>
+            <p><strong>RSVPs</strong> for your events</p>
         </section>
 
         <section class="landing-section" id="features" aria-labelledby="features-heading">
             <p class="landing-kicker">What you get</p>
-            <h2 id="features-heading">Everything a trip needs, nothing it doesn't.</h2>
+            <h2 id="features-heading">Everything a plan needs, nothing it doesn't.</h2>
             <div class="landing-features">
                 <article>
                     <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/></svg></div>
@@ -142,14 +142,19 @@ $lh = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                     <p>Invite friends as editors, commenters or viewers. Vote on activities, leave comments and see every change in the trip history.</p>
                 </article>
                 <article>
+                    <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4Z"/><path d="M14 7v10" stroke-dasharray="2 2"/></svg></div>
+                    <h3>Events with RSVPs</h3>
+                    <p>Plan a party, wedding or reunion with a schedule and checklist. Send each guest a private link; they answer Going, Maybe or Can’t go without an account.</p>
+                </article>
+                <article>
                     <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg></div>
                     <h3>Places and maps</h3>
                     <p>Save the places you want to visit, see them on a map, and check travel times between back-to-back stops.</p>
                 </article>
                 <article>
                     <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/></svg></div>
-                    <h3>AI trip ideas</h3>
-                    <p>Get activity ideas and a quick review of your plan. Nothing changes until you pick what to keep.</p>
+                    <h3>AI ideas</h3>
+                    <p>Get activity ideas for a trip or a programme for an event, within your budget, plus a quick review of your plan. Nothing changes until you pick what to keep.</p>
                 </article>
                 <article>
                     <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4Z"/></svg></div>
@@ -161,11 +166,11 @@ $lh = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 
         <section class="landing-section landing-steps-section" id="how-it-works" aria-labelledby="how-heading">
             <p class="landing-kicker">How it works</p>
-            <h2 id="how-heading">From "we should go" to "we're going" in three steps.</h2>
+            <h2 id="how-heading">From "we should" to "it's happening" in three steps.</h2>
             <ol class="landing-steps">
-                <li><span>01</span><h3>Create your trip</h3><p>Pick a destination, dates and a budget. It takes under a minute.</p></li>
+                <li><span>01</span><h3>Create a trip or event</h3><p>Pick a place, dates and a budget. It takes under a minute.</p></li>
                 <li><span>02</span><h3>Build the plan</h3><p>Add activities day by day, or start from a few AI ideas.</p></li>
-                <li><span>03</span><h3>Bring your people</h3><p>Invite your travel group and plan, vote and split costs together.</p></li>
+                <li><span>03</span><h3>Bring your people</h3><p>Invite co-planners to vote and split costs, and send guests their RSVP links.</p></li>
             </ol>
         </section>
 
@@ -194,8 +199,8 @@ $lh = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
         </section>
 
         <section class="landing-final" aria-labelledby="final-heading">
-            <h2 id="final-heading">Your next trip is waiting.</h2>
-            <p>Create a free account and plan your first trip today.</p>
+            <h2 id="final-heading">Your next trip or event is waiting.</h2>
+            <p>Create a free account and start planning today.</p>
             <div class="landing-cta-row landing-cta-center">
                 <a class="landing-btn landing-btn-light" href="/auth/register.php">Create a free account</a>
                 <a class="landing-btn landing-btn-outline-light" href="/auth/login.php">Sign in</a>
@@ -204,7 +209,7 @@ $lh = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
     </main>
 
     <footer class="landing-footer">
-        <p>TravelEase is a trip planner. It does not take payments or book flights or hotels.</p>
+        <p>TravelEase is a trip and event planner. It does not take payments or book flights, hotels or venues.</p>
         <p><a href="/public/information.php">Terms, privacy, AI and services</a> · <a href="/public/feedback.php">Ratings &amp; updates</a></p>
     </footer>
 </body>
