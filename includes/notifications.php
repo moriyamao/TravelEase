@@ -2,6 +2,7 @@
 // Generic text only: never copy comment bodies, booking codes or event details.
 const NOTIFICATION_MESSAGES = [
     'reminder_due' => 'A personal trip reminder is due.',
+    'guest_rsvp' => 'A guest replied to your event invitation.',
     'invitation_received' => 'You have a pending trip invitation.',
     'trip_updated' => 'Trip details were updated.',
     'trip_archived' => 'A trip was moved to Archived.',

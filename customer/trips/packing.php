@@ -9,6 +9,7 @@ require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/csrf.php';
 require_once __DIR__ . '/../../includes/trip_membership.php';
 require_once __DIR__ . '/../../includes/trip_packing.php';
+require_once __DIR__ . '/../../includes/plan_kind.php';
 
 require_role(['customer']);
 
@@ -28,13 +29,14 @@ $notice = $_SESSION['packing_notice'][$tripId] ?? null;
 $error = $_SESSION['packing_error'][$tripId] ?? null;
 unset($_SESSION['packing_notice'][$tripId], $_SESSION['packing_error'][$tripId]);
 $h = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+$packKind = plan_kind_of($pdo, $tripId);
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Packing list — TravelEase</title>
+    <title><?= $h(plan_word($packKind, 'packing_list')) ?> — TravelEase</title>
     <link rel="icon" href="/assets/images/travelease-logo-mark.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/assets/css/tokens.css">
     <link rel="stylesheet" href="/assets/css/dashboard.css">
@@ -46,7 +48,7 @@ $h = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 <body>
     <?php $navCurrent = null; require __DIR__ . '/../../includes/partials/app_header.php'; ?>
     <main class="app-page legacy-page" id="main-content" tabindex="-1">
-        <?php $tripId = (int) $tripId; $tripTab = 'packing'; $tripPageTitle = 'Packing list'; $tripPageLead = 'One shared checklist for everyone on the trip.'; require __DIR__ . '/../../includes/partials/trip_header.php'; ?>
+        <?php $tripId = (int) $tripId; $tripTab = 'packing'; $tripPageTitle = plan_word($packKind, 'packing_list'); $tripPageLead = plan_word($packKind, 'packing_lead'); require __DIR__ . '/../../includes/partials/trip_header.php'; ?>
 
         <?php if ($notice): ?><p class="success-message" role="status"><?= $h($notice) ?></p><?php endif; ?>
         <?php if ($error): ?><p class="form-errors" role="alert"><?= $h($error) ?></p><?php endif; ?>
@@ -55,7 +57,7 @@ $h = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
             <div class="packing-head">
                 <h2 id="packing-heading">Checklist</h2>
                 <?php if ($items): ?>
-                    <p class="packing-progress"><strong><?= $packed ?></strong> of <?= count($items) ?> packed</p>
+                    <p class="packing-progress"><strong><?= $packed ?></strong> of <?= count($items) ?> <?= $packKind === 'event' ? 'done' : 'packed' ?></p>
                 <?php endif; ?>
             </div>
             <?php if ($items): ?>
@@ -71,7 +73,7 @@ $h = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                     <div class="packing-add-row">
                         <div class="packing-add-label">
                             <label for="label">Add an item</label>
-                            <input id="label" name="label" required maxlength="<?= PACKING_LABEL_MAX ?>" placeholder="Passport, charger, sunscreen…" data-label="Item" autocomplete="off">
+                            <input id="label" name="label" required maxlength="<?= PACKING_LABEL_MAX ?>" placeholder="<?= $packKind === 'event' ? 'Cake, balloons, speakers…' : 'Passport, charger, sunscreen…' ?>" data-label="Item" autocomplete="off">
                         </div>
                         <div>
                             <label for="assignee_id">Who brings it</label>

@@ -19,7 +19,7 @@ if ($navRole === 'customer' && !isset($unreadNotifications) && isset($pdo)) {
 $navUnread = $navRole === 'customer' ? (int) ($unreadNotifications ?? 0) : 0;
 $navItems = [
     'customer' => [
-        'trips' => ['/customer/dashboard.php', 'My trips'],
+        'trips' => ['/customer/dashboard.php', 'My plans'],
         'notifications' => ['/customer/notifications.php', 'Notifications'],
         'feedback' => ['/public/feedback.php', 'Feedback'],
         'profile' => ['/profile.php', 'Profile'],

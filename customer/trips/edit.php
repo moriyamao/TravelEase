@@ -6,6 +6,7 @@ require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/trip_validation.php';
 require_once __DIR__ . '/../../includes/trip_membership.php';
 require_once __DIR__ . '/../../includes/trip_activity.php';
+require_once __DIR__ . '/../../includes/plan_kind.php';
 
 require_role(['customer']);
 
@@ -23,7 +24,7 @@ $pdo = get_db_connection();
 function load_editable_trip(PDO $pdo, int $tripId): ?array
 {
     $stmt = $pdo->prepare(
-        'SELECT id, name, destination, start_date, end_date, status,
+        'SELECT id, kind, name, destination, start_date, end_date, status,
                 budget_currency, budget_amount, notes, time_zone
          FROM trips
          WHERE id = :id
@@ -41,7 +42,7 @@ function trip_form_fingerprint(array $trip): string
 {
     return hash('sha256', json_encode([
         $trip['name'], $trip['destination'], $trip['start_date'], $trip['end_date'], $trip['status'],
-        $trip['budget_currency'], $trip['budget_amount'], $trip['notes'], $trip['time_zone'],
+        $trip['budget_currency'], $trip['budget_amount'], $trip['notes'], $trip['time_zone'], $trip['kind'],
     ]));
 }
 
@@ -62,6 +63,7 @@ $currency    = $trip['budget_currency'];
 $budget      = $trip['budget_amount'] !== null ? (string) $trip['budget_amount'] : '';
 $notes       = $trip['notes'] ?? '';
 $timeZone    = $trip['time_zone'];
+$kind        = plan_kind($trip['kind']);
 $formFingerprint = trip_form_fingerprint($trip);
 $staleConflict = false;
 
@@ -74,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Your session expired. Please try again.';
     } else {
         foreach (['name', 'destination', 'start_date', 'end_date', 'status',
-                  'budget_currency', 'budget_amount', 'notes'] as $field) {
+                  'budget_currency', 'budget_amount', 'notes', 'kind'] as $field) {
             if (isset($_POST[$field]) && !is_string($_POST[$field])) {
                 http_response_code(400);
                 exit('Invalid form input. Reload the page and try again.');
@@ -91,6 +93,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // An older form without the time zone field keeps the current zone (resolved under the lock).
         $postedZone  = array_key_exists('time_zone', $_POST) ? (is_string($_POST['time_zone']) ? trim($_POST['time_zone']) : "") : null;
         if ($postedZone !== null) $timeZone = $postedZone;
+        // An older form without the Trip/Event choice keeps the current kind.
+        $postedKind  = isset($_POST['kind']) ? trim($_POST['kind']) : null;
+        if ($postedKind !== null) $kind = $postedKind;
+        if ($postedKind !== null && !isset(PLAN_KINDS[$postedKind])) $errors[] = 'Choose whether this is a trip or an event.';
 
         if ($err = validate_trip_name($name))               $errors[] = $err;
         if ($err = validate_trip_destination($destination))  $errors[] = $err;
@@ -126,6 +132,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     );
                 }
                 $timeZone = $postedZone ?? $current['time_zone'];
+                $kind = plan_kind($postedKind ?? $current['kind']);
 
                 if ($startDate !== $current['start_date'] || $endDate !== $current['end_date']) {
                     // A locking read sees activities committed while this
@@ -148,7 +155,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                          start_date = :start_date, end_date = :end_date,
                          status = :status, budget_currency = :budget_currency,
                          budget_amount = :budget_amount, notes = :notes,
-                         time_zone = :time_zone
+                         time_zone = :time_zone, kind = :kind
                      WHERE id = :id'
                 );
                 $stmt->execute([
@@ -161,6 +168,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'budget_amount'   => $budget !== '' ? $budget : null,
                     'notes'           => $notes !== '' ? $notes : null,
                     'time_zone'       => $timeZone,
+                    'kind'            => $kind,
                     'id'              => $tripId,
                 ]);
 
@@ -175,6 +183,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     [$current['status'], $status, 'status'],
                     [$current['budget_currency'], $currency, 'currency'],
                     [$current['time_zone'], $timeZone, 'time zone'],
+                    [$current['kind'], $kind, 'type'],
                     [$lf($current['notes'] ?? ''), $lf($notes), 'notes'],
                 ];
                 foreach ($comparisons as [$old, $new, $label]) {
@@ -226,7 +235,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body>
     <?php $navCurrent = null; require __DIR__ . '/../../includes/partials/app_header.php'; ?>
     <main class="app-page legacy-page" id="main-content" tabindex="-1">
-        <?php $tripId = (int) $tripId; $tripTab = null; $tripPageTitle = 'Edit trip'; $tripPageLead = null; require __DIR__ . '/../../includes/partials/trip_header.php'; ?>
+        <?php $tripId = (int) $tripId; $tripTab = null; $tripPageTitle = 'Edit ' . plan_word($kind, 'noun'); $tripPageLead = null; require __DIR__ . '/../../includes/partials/trip_header.php'; ?>
 
         <div class="form-card">
             <a href="/customer/trips/view.php?id=<?= (int) $tripId ?>" class="logout-link" style="display: inline-block; margin-bottom: 1.25rem;">&larr; Cancel</a>
@@ -248,14 +257,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <p><a href="/customer/trips/edit.php?id=<?= (int) $tripId ?>">Load the latest version instead</a></p>
                 <?php endif; ?>
 
-                <label for="name">Trip name</label>
+                <?= render_kind_options($kind) ?>
+
+                <label for="name"><?= plan_word_live($kind, 'Name') ?></label>
                 <input type="text" id="name" name="name" required minlength="<?= TRIP_TEXT_MIN_LENGTH ?>" maxlength="<?= TRIP_TEXT_MAX_LENGTH ?>"
-                       data-label="Trip name" data-hint="<?= TRIP_TEXT_MIN_LENGTH ?>–<?= TRIP_TEXT_MAX_LENGTH ?> characters."
+                      <?= plan_field_attrs($kind, 'Name') ?> data-hint="<?= TRIP_TEXT_MIN_LENGTH ?>–<?= TRIP_TEXT_MAX_LENGTH ?> characters."
                        value="<?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?>">
 
-                <label for="destination">Destination</label>
+                <label for="destination"><?= plan_word_live($kind, 'Destination') ?></label>
                 <input type="text" id="destination" name="destination" required minlength="<?= TRIP_TEXT_MIN_LENGTH ?>" maxlength="<?= TRIP_TEXT_MAX_LENGTH ?>"
-                       data-label="Destination" data-hint="<?= TRIP_TEXT_MIN_LENGTH ?>–<?= TRIP_TEXT_MAX_LENGTH ?> characters."
+                      <?= plan_field_attrs($kind, 'Destination') ?> data-hint="<?= TRIP_TEXT_MIN_LENGTH ?>–<?= TRIP_TEXT_MAX_LENGTH ?> characters."
                        value="<?= htmlspecialchars($destination, ENT_QUOTES, 'UTF-8') ?>">
 
                 <div class="form-row">
@@ -297,7 +308,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 </div>
 
-                <label for="time_zone">Trip time zone</label>
+                <label for="time_zone">Time zone</label>
                 <select id="time_zone" name="time_zone" aria-describedby="time-zone-help"><?php foreach (DateTimeZone::listIdentifiers() as $zone): ?><option value="<?= htmlspecialchars($zone, ENT_QUOTES, 'UTF-8') ?>" <?= $timeZone === $zone ? 'selected' : '' ?>><?= htmlspecialchars(str_replace('_', ' ', $zone), ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select>
                 <small id="time-zone-help">Automatic reminders that have not been sent move with a new zone. Custom reminders keep the moment you saved; only how they are shown changes.</small>
 
@@ -309,5 +320,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     </main>
     <script src="/assets/js/form-validation.js" defer></script>
+    <script src="/assets/js/plan-kind.js" defer></script>
 </body>
 </html>

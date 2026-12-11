@@ -19,7 +19,7 @@ const mails = () => fs.readFileSync(MAIL, 'utf8').trim().split('\n').filter(Bool
   // Landing
   await page.goto(BASE + '/');
   ok(page.url().endsWith('/public/index.php'), 'root redirects to landing page');
-  ok(await page.locator('h1').innerText() === 'Your whole trip, in one calm place.', 'landing hero shown to guests');
+  ok(await page.locator('h1').innerText() === 'Your trips and events, in one calm place.', 'landing hero shown to guests');
   ok(await page.locator('a[href="/auth/register.php"]').count() >= 2 && await page.locator('a[href="/auth/login.php"]').count() >= 2, 'landing has sign up + sign in CTAs');
   await page.screenshot({ path: SHOTS + '/landing-desktop.png', fullPage: true });
 

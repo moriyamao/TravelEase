@@ -14,6 +14,8 @@ require_once __DIR__ . '/../../includes/trip_progress.php';
 require_once __DIR__ . '/../../includes/plan_review.php';
 require_once __DIR__ . '/../../includes/notifications.php';
 require_once __DIR__ . '/../../includes/trip_validation.php';
+require_once __DIR__ . '/../../includes/plan_kind.php';
+require_once __DIR__ . '/../../includes/event_guests.php';
 
 require_role(['customer']);
 
@@ -37,7 +39,7 @@ $progress = get_trip_progress($pdo, $tripId, $visibleReferences, (int) $_SESSION
 // Access was authorized above through the trip role, so ?id= values
 // for trips the user is not a member of never reach this query (§26).
 $stmt = $pdo->prepare(
-    'SELECT id, name, destination, start_date, end_date, status,
+    'SELECT id, kind, name, destination, start_date, end_date, status,
             budget_currency, budget_amount, notes, created_at, time_zone, archived_at
      FROM trips
      WHERE id = :id
@@ -47,6 +49,8 @@ $stmt->execute([
     'id'      => $tripId,
 ]);
 $trip = $stmt->fetch();
+$planKind = plan_kind($trip['kind'] ?? 'trip');
+$w = fn(string $key): string => plan_word($planKind, $key);
 
 if (!$trip) {
     http_response_code(404);
@@ -59,13 +63,17 @@ $feasibility = null;
 $ideaSet = '';
 $interests = '';
 $pace = 'balanced';
+$guestInput = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'recommend' && $canEditItinerary) {
     $interests = is_string($_POST['interests'] ?? null) ? trim($_POST['interests']) : '';
     $pace = is_string($_POST['pace'] ?? null) ? $_POST['pace'] : 'balanced';
+    $guestInput = is_string($_POST['guests'] ?? null) ? trim($_POST['guests']) : '';
     if (!csrf_verify($_POST['csrf_token'] ?? null)) {
         $recommendationError = 'Your session expired. Reload the page and try again.';
     } elseif (mb_strlen($interests) > 120 || !isset(TRIP_PACES[$pace])) {
         $recommendationError = 'Please enter up to 120 characters of interests and choose a valid pace.';
+    } elseif ($planKind === 'event' && $guestInput !== '' && !preg_match('/^[1-9]\d{0,2}$/', $guestInput)) {
+        $recommendationError = 'Number of guests must be between 1 and 999.';
     } elseif (reserve_trip_recommendation($pdo, (int) current_user_id()) > 0) {
         $recommendationError = 'Please wait a moment before requesting more ideas.';
     } else {
@@ -75,6 +83,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'recom
                                       (SELECT COALESCE(SUM(estimated_cost), 0) FROM itinerary_items WHERE trip_id = :t2)');
         $stmt->execute(['t1' => $tripId, 't2' => $tripId]);
         [$travelerCount, $plannedCost] = $stmt->fetch(PDO::FETCH_NUM);
+        // An event's guests are usually not members of the plan.
+        if ($planKind === 'event' && $guestInput !== '') $travelerCount = (int) $guestInput;
         $result = trip_recommendations($trip, $interests, $pace, (int) $travelerCount, (float) $plannedCost);
         $recommendations = $result['ideas'];
         $feasibility = $result['feasibility'];
@@ -296,13 +306,13 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
 
     <main class="app-page trip-page" id="main-content" tabindex="-1">
         <nav class="breadcrumb" aria-label="Breadcrumb">
-            <a href="/customer/dashboard.php<?= $trip['archived_at'] !== null ? '?archived=1' : '' ?>"><?= $trip['archived_at'] !== null ? 'Archived trips' : 'My trips' ?></a>
+            <a href="/customer/dashboard.php<?= $trip['archived_at'] !== null ? '?archived=1' : '' ?>"><?= $trip['archived_at'] !== null ? 'Archived plans' : 'My plans' ?></a>
             <span aria-hidden="true">/</span>
             <span aria-current="page"><?= $h($trip['name']) ?></span>
         </nav>
 
         <?php if ($trip['archived_at'] !== null): ?>
-            <p class="notice notice-warning" role="status">This trip is archived. Its status, permissions and reminders are unchanged. The owner can restore it from Trip settings.</p>
+            <p class="notice notice-warning" role="status">This <?= $h($w('noun')) ?> is archived. Its status, permissions and reminders are unchanged. The owner can restore it from <?= $h($w('Noun')) ?> settings.</p>
         <?php endif; ?>
 
         <?php if ($tripNotice): ?><p class="notice notice-success" role="status"><?= $h($tripNotice) ?></p><?php endif; ?>
@@ -310,6 +320,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
         <section class="trip-hero" aria-labelledby="trip-title">
             <div class="trip-hero-main">
                 <p class="trip-hero-tags">
+                    <?php if ($planKind === 'event'): ?><span class="chip chip-dark">Event</span><?php endif; ?>
                     <span class="chip chip-status-<?= $h($trip['status']) ?>"><?= $h($statusLabels[$trip['status']] ?? $trip['status']) ?></span>
                     <span class="chip chip-dark">You're <?= $tripRole === 'owner' ? 'the owner' : 'a ' . $h(strtolower($roleLabel)) ?></span>
                 </p>
@@ -324,20 +335,21 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
             </dl>
             <p class="trip-hero-tools">
                 <a href="/customer/trips/calendar.php?id=<?= (int) $trip['id'] ?>" class="btn-light">Add to calendar (.ics)</a>
-                <a href="/customer/trips/print.php?id=<?= (int) $trip['id'] ?>" class="btn-light">Print itinerary</a>
+                <a href="/customer/trips/print.php?id=<?= (int) $trip['id'] ?>" class="btn-light">Print <?= $h($w('itinerary')) ?></a>
             </p>
             <?php if ($canEditDetails): ?>
-                <a href="/customer/trips/edit.php?id=<?= (int) $trip['id'] ?>" class="btn-light trip-hero-edit">Edit trip</a>
+                <a href="/customer/trips/edit.php?id=<?= (int) $trip['id'] ?>" class="btn-light trip-hero-edit">Edit <?= $h($w('noun')) ?></a>
             <?php endif; ?>
         </section>
 
         <nav class="trip-tabs" aria-label="Trip sections">
-            <a href="#itinerary" aria-current="page">Itinerary</a>
+            <a href="#itinerary" aria-current="page"><?= $h($w('Itinerary')) ?></a>
             <a href="/customer/trips/places.php?id=<?= (int) $tripId ?>">Places &amp; map</a>
             <a href="/customer/trips/expenses.php?id=<?= (int) $tripId ?>">Expenses</a>
             <a href="/customer/trips/references.php?id=<?= (int) $tripId ?>">Bookings</a>
             <a href="/customer/trips/reminders.php?id=<?= (int) $tripId ?>">Reminders</a>
-            <a href="/customer/trips/packing.php?id=<?= (int) $tripId ?>">Packing</a>
+            <a href="/customer/trips/packing.php?id=<?= (int) $tripId ?>"><?= $h($w('packing')) ?></a>
+            <?php if ($planKind === 'event'): ?><a href="/customer/trips/guests.php?id=<?= (int) $tripId ?>">Guests</a><?php endif; ?>
             <a href="/customer/trips/history.php?id=<?= (int) $tripId ?>">History</a>
             <?php if ($canManageTrip): ?>
                 <a href="/customer/trips/share_links.php?id=<?= (int) $tripId ?>">Share links</a>
@@ -351,7 +363,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                 <?php if ($activityTotal > 0): ?><div class="meter" aria-hidden="true"><span style="width: <?= (int) round($activityDone / $activityTotal * 100) ?>%"></span></div><?php endif; ?>
             </div>
             <div class="summary-tile">
-                <span class="summary-label">Itinerary spending</span>
+                <span class="summary-label"><?= $h($w('Itinerary')) ?> spending</span>
                 <strong><?= $money($totalActual) ?></strong>
                 <?php if ($budgetUsed !== null): ?>
                     <div class="meter<?= $totalActual > $budgetAmount ? ' is-over' : '' ?>" aria-hidden="true"><span style="width: <?= $budgetUsed ?>%"></span></div>
@@ -360,11 +372,19 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                     <span class="summary-sub">No total budget set</span>
                 <?php endif; ?>
             </div>
+            <?php if ($planKind === 'event'): $guestTotals = event_guest_totals($pdo, (int) $tripId); ?>
             <div class="summary-tile">
-                <span class="summary-label">Travelers</span>
+                <span class="summary-label">Guests going</span>
+                <strong><?= (int) $guestTotals['going'] ?><small> / <?= (int) $guestTotals['invited'] ?></small></strong>
+                <span class="summary-sub"><a href="/customer/trips/guests.php?id=<?= (int) $tripId ?>">Guest list and RSVPs</a></span>
+            </div>
+            <?php else: ?>
+            <div class="summary-tile">
+                <span class="summary-label"><?= $h($w('People')) ?></span>
                 <strong><?= count($members) ?></strong>
                 <span class="summary-sub"><a href="#members">See who's coming</a></span>
             </div>
+            <?php endif; ?>
             <div class="summary-tile<?= $scheduleWarnings ? ' summary-warn' : '' ?>">
                 <span class="summary-label">Schedule checks</span>
                 <strong><?= count($scheduleWarnings) ?></strong>
@@ -385,7 +405,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                 <section class="itinerary-panel" id="itinerary" aria-labelledby="itinerary-title" tabindex="-1">
                     <div class="panel-head">
                         <div>
-                            <h2 id="itinerary-title" class="section-title">Itinerary</h2>
+                            <h2 id="itinerary-title" class="section-title"><?= $h($w('Itinerary')) ?></h2>
                             <p class="section-lead"><?= count($items) === 1 ? '1 activity' : count($items) . ' activities' ?> across <?= count($itemsByDate) === 1 ? '1 day' : count($itemsByDate) . ' days' ?></p>
                         </div>
                         <?php if ($canEditItinerary): ?>
@@ -418,7 +438,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                     <?php if (empty($itemsByDate)): ?>
                         <div class="itinerary-empty">
                             <p><strong>No activities yet.</strong></p>
-                            <p class="muted"><?= $canEditItinerary ? 'Add your first stop to start building the plan.' : 'The trip owner or an editor can add activities.' ?></p>
+                            <p class="muted"><?= $canEditItinerary ? 'Add your first stop to start building the plan.' : 'The ' . $w('noun') . ' owner or an editor can add activities.' ?></p>
                         </div>
                     <?php else: ?>
                         <?php foreach ($itemsByDate as $date => $dayItems): ?>
@@ -748,18 +768,24 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
 
                         <details class="assist-tool disclosure" id="trip-ideas"<?= $planOpen ? ' open' : '' ?>>
                             <summary>
-                                <span><span class="assist-tool-title">Ideas for <?= $h($trip['destination']) ?></span><span class="assist-tool-sub">Suggested activities you can edit, then add</span></span>
+                                <span><span class="assist-tool-title">Ideas for <?= $h($trip['destination']) ?></span><span class="assist-tool-sub"><?= $planKind === 'event' ? 'A suggested programme you can review, then add' : 'Suggested activities you can edit, then add' ?></span></span>
                             </summary>
                             <div class="assist-tool-body">
-                                <p class="assist-privacy">Place details may be inaccurate; check them before you go. Your destination, dates, budget, number of travelers, planned costs, interests, and pace are sent to the AI service for this request.</p>
+                                <p class="assist-privacy">Place details may be inaccurate; check them before you go. Your <?= $h(strtolower($w('Destination'))) ?>, dates, budget, number of <?= $planKind === 'event' ? 'guests' : 'travelers' ?>, planned costs, interests, and pace are sent to the AI service for this request.</p>
                                 <form class="ideas-request" method="post" action="/customer/trips/view.php?id=<?= (int) $trip['id'] ?>#trip-ideas" novalidate data-live-validate>
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="recommend">
                                     <div class="form-grid">
                                         <div>
                                             <label for="trip-interests">What do you enjoy?</label>
-                                            <input id="trip-interests" name="interests" maxlength="120" data-label="Interests" data-hint="Optional. Up to 120 characters." placeholder="Art, food, nature..." value="<?= $h($interests) ?>">
+                                            <input id="trip-interests" name="interests" maxlength="120" data-label="Interests" data-hint="Optional. Up to 120 characters." placeholder="<?= $planKind === 'event' ? 'Theme, games, music, food...' : 'Art, food, nature...' ?>" value="<?= $h($interests) ?>">
                                         </div>
+                                        <?php if ($planKind === 'event'): ?>
+                                            <div>
+                                                <label for="trip-guests">How many guests?</label>
+                                                <input type="number" id="trip-guests" name="guests" min="1" max="999" inputmode="numeric" data-label="Number of guests" data-hint="Optional. Used to check the budget. Leave empty to count the plan's members." value="<?= $h($guestInput) ?>">
+                                            </div>
+                                        <?php endif; ?>
                                         <div>
                                             <?= render_pace_options($pace) ?>
                                         </div>
@@ -781,7 +807,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                                 <p class="eyebrow">AI suggestion <?= $index + 1 ?></p>
                                                 <?= render_idea_details($idea, $trip['budget_currency']) ?>
                                                 <?= render_idea_day_select('idea-date-' . $index, 'item_date', $trip, $idea['date']) ?>
-                                                <button type="submit" class="btn-secondary btn-sm">Add to itinerary</button>
+                                                <button type="submit" class="btn-secondary btn-sm">Add to <?= $h($w('itinerary')) ?></button>
                                             </form>
                                         <?php endforeach; ?>
                                     </div>
@@ -796,7 +822,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                 <section class="card" aria-labelledby="budget-title">
                     <h2 id="budget-title" class="card-title">Budget</h2>
                     <dl class="kv-list">
-                        <div><dt>Planned across itinerary</dt><dd><?= $money($totalEstimated) ?></dd></div>
+                        <div><dt>Planned across <?= $h($w('itinerary')) ?></dt><dd><?= $money($totalEstimated) ?></dd></div>
                         <div><dt>Actual spend</dt><dd><?= $money($totalActual) ?></dd></div>
                         <?php if ($trip['budget_amount'] !== null): ?>
                             <?php $remaining = (float) $trip['budget_amount'] - $totalActual; ?>
@@ -842,7 +868,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
 
                 <section class="card" id="members" aria-labelledby="members-title">
                     <div class="card-head">
-                        <h2 id="members-title" class="card-title">Travelers</h2>
+                        <h2 id="members-title" class="card-title"><?= $h($w('People')) ?></h2>
                         <span class="chip chip-role"><?= $h($roleLabel) ?></span>
                     </div>
                     <p class="card-note">Your role: <strong><?= $h($roleLabel) ?></strong>. <?= $h($roleHelp) ?></p>
@@ -950,13 +976,13 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                             <?= csrf_field() ?>
                             <input type="hidden" name="trip_id" value="<?= (int) $trip['id'] ?>">
                             <input type="hidden" name="action" value="leave">
-                            <button type="submit" class="btn-quiet-danger btn-sm">Leave trip</button>
+                            <button type="submit" class="btn-quiet-danger btn-sm">Leave <?= $h($w('noun')) ?></button>
                         </form>
                     <?php endif; ?>
                 </section>
 
                 <section class="card" aria-labelledby="details-title">
-                    <h2 id="details-title" class="card-title">Trip details</h2>
+                    <h2 id="details-title" class="card-title"><?= $h($w('Noun')) ?> details</h2>
                     <dl class="kv-list kv-stacked">
                         <div><dt>Currency</dt><dd><?= $h($trip['budget_currency']) ?></dd></div>
                         <?php if (!empty($trip['notes'])): ?>
@@ -967,7 +993,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
 
                 <section class="card" aria-labelledby="duplicate-heading">
                     <h2 id="duplicate-heading" class="card-title"><?= $tripRole === 'owner' ? 'Reuse this trip' : 'Copy this trip' ?></h2>
-                    <p class="card-note">Copies the details, itinerary and packing list to new dates, as a new planning trip.</p>
+                    <p class="card-note">Copies the details, <?= $h($w('itinerary')) ?> and <?= $h(strtolower($w('packing_list'))) ?> to new dates, as a new <?= $h($w('noun')) ?> in planning.<?= $planKind === 'event' ? ' The guest list is not copied.' : '' ?></p>
                     <form method="post" action="/customer/trips/duplicate.php" class="duplicate-form duplicate-form-card" novalidate data-live-validate>
                         <?= csrf_field() ?>
                         <input type="hidden" name="trip_id" value="<?= (int) $trip['id'] ?>">
@@ -981,7 +1007,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
 
                 <?php if ($canManageTrip): ?>
                     <section class="card card-settings" aria-labelledby="settings-title">
-                        <h2 id="settings-title" class="card-title">Trip settings</h2>
+                        <h2 id="settings-title" class="card-title"><?= $h($w('Noun')) ?> settings</h2>
                         <div class="settings-actions">
                             <form method="post" action="/customer/trips/archive.php">
                                 <?= csrf_field() ?>
@@ -994,7 +1020,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                         <form method="post" action="/customer/trips/delete.php" onsubmit="return window.confirm('Delete this trip? This cannot be undone.');">
                             <?= csrf_field() ?>
                             <input type="hidden" name="id" value="<?= (int) $trip['id'] ?>">
-                            <button type="submit" class="btn-quiet-danger btn-sm">Delete trip</button>
+                            <button type="submit" class="btn-quiet-danger btn-sm">Delete <?= $h($w('noun')) ?></button>
                         </form>
                     </section>
                 <?php endif; ?>
