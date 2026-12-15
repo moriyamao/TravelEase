@@ -72,6 +72,7 @@ const MIGRATE_CHECKS = [
     '033' => [['login_events'], ['ip_locations'], ['funnel_daily']],
     '034' => [['audit_logs'], ['trip_reminders', 'auto_key']],
     '035' => [['pending_registrations'], ['users', 'registration_ip'], ['site_reviews'], ['site_updates']],
+    '036' => [['trips', 'kind'], ['event_guests']],
 ];
 
 /** Migrations this job may apply: prerequisite migration and statements. */
@@ -239,6 +240,30 @@ const MIGRATE_APPLY = [
                 INDEX idx_site_updates_created (created_at),
                 CONSTRAINT fk_site_updates_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
+        ],
+    ],
+    '036' => [
+        'requires' => '035',
+        'sql' => [
+            'CREATE TABLE IF NOT EXISTS event_guests (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                trip_id INT UNSIGNED NOT NULL,
+                name VARCHAR(100) NOT NULL,
+                party_size TINYINT UNSIGNED NOT NULL DEFAULT 1,
+                attending TINYINT UNSIGNED NULL,
+                rsvp ENUM(\'pending\', \'going\', \'maybe\', \'declined\') NOT NULL DEFAULT \'pending\',
+                guest_note VARCHAR(300) NULL,
+                token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
+                responded_at DATETIME NULL,
+                created_by INT UNSIGNED NULL,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                UNIQUE KEY uq_event_guests_token (token_hash),
+                INDEX idx_event_guests_trip (trip_id, name),
+                CONSTRAINT fk_event_guests_trip FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE CASCADE,
+                CONSTRAINT fk_event_guests_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
+            "ALTER TABLE trips ADD COLUMN kind ENUM('trip', 'event') NOT NULL DEFAULT 'trip' AFTER user_id",
         ],
     ],
 ];
