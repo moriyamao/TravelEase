@@ -174,8 +174,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <p class="auth-agreement" data-show-when-valid hidden>
                 By creating an account, you agree to the TravelEase
-                <a href="/public/information.php#terms" target="_blank" rel="noopener">Terms of use</a>
-                and acknowledge our <a href="/public/information.php#privacy" target="_blank" rel="noopener">Privacy notice</a>
+                <a href="/public/information.php#terms" target="_blank" rel="noopener">Terms of Service</a>
+                and acknowledge our <a href="/public/information.php#privacy" target="_blank" rel="noopener">Privacy Policy</a>
                 and <a href="/public/information.php#ai" target="_blank" rel="noopener">AI disclaimer</a>.
             </p>
 
