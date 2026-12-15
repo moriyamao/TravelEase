@@ -70,7 +70,7 @@ Settings live in Render's Environment tab and in `.env` locally (copy
 4. The job applies only allowlisted migrations, only when missing, and is
    safe to run twice. Migration 014 changes data only and is not checked.
 
-As of December 9, 2026 the live database has every migration through 033; 034 (audit log, planning reminders) is applied right after its PR merges.
+As of December 10, 2026 the live database has every migration through 035 (checked with the migration job).
 
 ## Tests
 
