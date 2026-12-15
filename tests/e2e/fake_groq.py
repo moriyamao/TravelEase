@@ -15,19 +15,27 @@ class H(http.server.BaseHTTPRequestHandler):
             d = json.loads(user)
             s = d['start_date']
             budget = d.get('total_budget') or 0
-            realistic = budget >= 1000 * d['days'] * d['travelers']
+            people = d.get('travelers') or d.get('guests') or 1
+            realistic = budget >= 1000 * d['days'] * people
             content = json.dumps({
                 'feasibility': {'realistic': realistic,
                                 'summary': ('The budget covers food, transport and these activities.' if realistic
                                             else 'The budget is too small for lodging and food for this group.'),
                                 'suggested_days': d['days'] if realistic else max(1, d['days'] - 1),
-                                'minimum_budget': 1000 * d['days'] * d['travelers']},
+                                'minimum_budget': 1000 * d['days'] * people},
                 'ideas': [
                     {'title': 'Sunrise at the boardwalk', 'location': 'Cloud 9, General Luna', 'item_date': s, 'start_time': '05:30', 'end_time': '07:00', 'estimated_cost': 0, 'notes': 'Free and quiet at dawn.'},
                     {'title': 'Lagoon paddle', 'location': 'Sugba Lagoon', 'item_date': s, 'start_time': '09:00', 'end_time': '12:00', 'estimated_cost': 60, 'notes': 'Calm turquoise water.'},
                     {'title': 'Private island charter', 'location': 'Naked Island', 'item_date': s, 'start_time': '13:00', 'end_time': '17:00', 'estimated_cost': 999999, 'notes': 'Far over any small budget.'},
                     {'title': 'Rock pools', 'location': 'Magpupungko', 'item_date': s, 'start_time': '14:00', 'end_time': '15:30', 'estimated_cost': 40, 'notes': 'Best at low tide.'},
                 ]})
+            if d.get('plan_type') == 'event' and 'realistic events' in msgs[0]['content']:
+                c = json.loads(content)
+                c['ideas'] = [
+                    {'title': 'Guest arrival and registration', 'location': d.get('venue', ''), 'item_date': s, 'start_time': '17:00', 'end_time': '17:30', 'estimated_cost': 0, 'notes': 'Set up a welcome table.'},
+                    {'title': 'Dinner buffet', 'location': d.get('venue', ''), 'item_date': s, 'start_time': '18:00', 'end_time': '19:30', 'estimated_cost': 500, 'notes': 'Order for the confirmed count.'},
+                ]
+                content = json.dumps(c)
         elif fmt == 'trip_plan_review':
             content = json.dumps({'budget': [{'text': 'Your planned costs fit the budget.'}], 'ideas': [{'text': 'Add a rest afternoon.'}], 'schedule': []})
         else:

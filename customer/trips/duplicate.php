@@ -65,11 +65,11 @@ try {
     $name = mb_substr('Copy of ' . $trip['name'], 0, TRIP_TEXT_MAX_LENGTH);
 
     $stmt = $pdo->prepare(
-        'INSERT INTO trips (user_id, name, destination, start_date, end_date, status, budget_currency, budget_amount, notes, time_zone)
-         VALUES (:user_id, :name, :destination, :start_date, :end_date, \'planning\', :currency, :budget, :notes, :zone)'
+        'INSERT INTO trips (user_id, kind, name, destination, start_date, end_date, status, budget_currency, budget_amount, notes, time_zone)
+         VALUES (:user_id, :kind, :name, :destination, :start_date, :end_date, \'planning\', :currency, :budget, :notes, :zone)'
     );
     $stmt->execute([
-        'user_id' => $me, 'name' => $name, 'destination' => $trip['destination'],
+        'user_id' => $me, 'kind' => ($trip['kind'] ?? 'trip') === 'event' ? 'event' : 'trip', 'name' => $name, 'destination' => $trip['destination'],
         'start_date' => $newStart, 'end_date' => $newEnd, 'currency' => $trip['budget_currency'],
         'budget' => $trip['budget_amount'], 'notes' => $trip['notes'], 'zone' => $trip['time_zone'],
     ]);

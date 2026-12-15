@@ -17,7 +17,7 @@ $unreadNotifications = count_unread_notifications($pdo, current_user_id());
 // Ownership scoping: only ever fetch trips belonging to the logged-in
 // user. There is no code path here that accepts a user_id from the client.
 $stmt = $pdo->prepare(
-    'SELECT id, name, destination, start_date, end_date, status, time_zone
+    'SELECT id, kind, name, destination, start_date, end_date, status, time_zone
      FROM trips
      WHERE user_id = :user_id AND archived_at ' . $archiveCondition . '
      ORDER BY start_date ASC'
@@ -26,7 +26,7 @@ $stmt->execute(['user_id' => current_user_id()]);
 $trips = $stmt->fetchAll();
 
 $stmt = $pdo->prepare(
-    'SELECT t.id, t.name, t.destination, t.start_date, t.end_date, t.status, t.time_zone, m.role
+    'SELECT t.id, t.kind, t.name, t.destination, t.start_date, t.end_date, t.status, t.time_zone, m.role
      FROM trip_memberships m
      JOIN trips t ON t.id = m.trip_id
      WHERE m.user_id = :user_id AND m.role <> :owner
@@ -111,7 +111,7 @@ $navCurrent = 'trips';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $showArchived ? 'Archived trips' : 'My trips' ?> — TravelEase</title>
+    <title><?= $showArchived ? 'Archived plans' : 'My plans' ?> — TravelEase</title>
     <link rel="icon" href="/assets/images/travelease-logo-mark.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/assets/css/tokens.css">
     <link rel="stylesheet" href="/assets/css/dashboard.css?v=20261103-2">
@@ -155,11 +155,12 @@ $navCurrent = 'trips';
         <section class="home-welcome" aria-labelledby="welcome-heading">
             <div>
                 <p class="eyebrow">Your travel desk</p>
-                <h1 id="welcome-heading"><?= $showArchived ? 'Archived trips' : ($showOnboarding && $onboardingDone === 0 ? 'Welcome, ' : 'Welcome back, ') . $name . '.' ?></h1>
-                <p class="section-lead"><?= $showArchived ? 'Trips you filed away. Archiving never deletes a trip, and you can restore it from its page.' : 'Every route, date and plan, kept together in one calm place.' ?></p>
+                <h1 id="welcome-heading"><?= $showArchived ? 'Archived plans' : ($showOnboarding && $onboardingDone === 0 ? 'Welcome, ' : 'Welcome back, ') . $name . '.' ?></h1>
+                <p class="section-lead"><?= $showArchived ? 'Trips you filed away. Archiving never deletes a trip, and you can restore it from its page.' : 'Every trip, event, date and plan, kept together in one calm place.' ?></p>
             </div>
             <div class="home-welcome-actions">
                 <a href="/customer/trips/create.php" class="btn-primary"><span aria-hidden="true">+</span> Plan a trip</a>
+                <a href="/customer/trips/create.php?kind=event" class="btn-secondary"><span aria-hidden="true">+</span> Plan an event</a>
             </div>
         </section>
 
@@ -284,7 +285,7 @@ $navCurrent = 'trips';
                             </div>
                             <div class="journey-body">
                                 <h4><a class="journey-link" href="/customer/trips/view.php?id=<?= (int) $trip['id'] ?>"><?= $h($trip['name']) ?></a></h4>
-                                <p class="journey-destination"><?= $h($trip['destination']) ?></p>
+                                <p class="journey-destination"><?= ($trip['kind'] ?? 'trip') === 'event' ? '<span class="chip chip-dark">Event</span> ' : '' ?><?= $h($trip['destination']) ?></p>
                                 <p class="journey-meta"><span><?= $h($dateRange($trip['start_date'], $trip['end_date'])) ?></span><span><?= $tripDays($trip['start_date'], $trip['end_date']) ?> days</span><?php if ($cd = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_zone'], $trip['status'])): ?><span class="journey-countdown"><?= $h($cd) ?></span><?php endif; ?></p>
                             </div>
                             <span class="chip chip-status-<?= $h($trip['status']) ?>"><?= $h($statusLabels[$trip['status']] ?? $trip['status']) ?></span>
@@ -308,7 +309,7 @@ $navCurrent = 'trips';
                             </div>
                             <div class="journey-body">
                                 <h4><a class="journey-link" href="/customer/trips/view.php?id=<?= (int) $sharedTrip['id'] ?>"><?= $h($sharedTrip['name']) ?></a></h4>
-                                <p class="journey-destination"><?= $h($sharedTrip['destination']) ?></p>
+                                <p class="journey-destination"><?= ($sharedTrip['kind'] ?? 'trip') === 'event' ? '<span class="chip chip-dark">Event</span> ' : '' ?><?= $h($sharedTrip['destination']) ?></p>
                                 <p class="journey-meta"><span><?= $h($dateRange($sharedTrip['start_date'], $sharedTrip['end_date'])) ?></span><span>Your role: <?= $h(ucfirst($sharedTrip['role'])) ?></span><?php if ($cd = trip_countdown($sharedTrip['start_date'], $sharedTrip['end_date'], $sharedTrip['time_zone'], $sharedTrip['status'])): ?><span class="journey-countdown"><?= $h($cd) ?></span><?php endif; ?></p>
                             </div>
                             <span class="chip chip-status-<?= $h($sharedTrip['status']) ?>"><?= $h($statusLabels[$sharedTrip['status']] ?? $sharedTrip['status']) ?></span>

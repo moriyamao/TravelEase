@@ -210,12 +210,12 @@ button:disabled, button[aria-disabled="true"], input[type="submit"]:disabled { o
 .feasibility.is-unrealistic { border-left-color: #b42318; background: #fdf1ef; }
 .feasibility p { margin: .2rem 0 .4rem; }
 .feasibility-facts { margin: .2rem 0 .4rem; padding-left: 1.1rem; }
-.pace-options .pace-option small { display: block; font-weight: 400; color: var(--ink-muted, #5b6470); }
-.app-page .pace-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5rem; border: 0; padding: 0; margin: .4rem 0 .8rem; min-width: 0; }
-.app-page .pace-options legend { padding: 0 0 .45rem; font-size: .85rem; font-weight: 700; }
-.app-page .pace-option { display: flex; align-items: flex-start; gap: .45rem; margin: 0; padding: .7rem .65rem; border: 1px solid var(--line, #ddd7ca); border-radius: 9px; cursor: pointer; font-size: .85rem; }
-.app-page .pace-option:has(input:checked) { border-color: var(--stamp, #bd4d28); background: #faf0e9; }
-.app-page .pace-option small { margin-top: .25rem; font-size: .78rem; line-height: 1.45; }
+.pace-options .pace-option small, .kind-options .kind-option small { display: block; font-weight: 400; color: var(--ink-muted, #5b6470); }
+.app-page .pace-options, .app-page .kind-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5rem; border: 0; padding: 0; margin: .4rem 0 .8rem; min-width: 0; }
+.app-page .pace-options legend, .app-page .kind-options legend { padding: 0 0 .45rem; font-size: .85rem; font-weight: 700; }
+.app-page .pace-option, .app-page .kind-option { display: flex; align-items: flex-start; gap: .45rem; margin: 0; padding: .7rem .65rem; border: 1px solid var(--line, #ddd7ca); border-radius: 9px; cursor: pointer; font-size: .85rem; }
+.app-page .pace-option:has(input:checked), .app-page .kind-option:has(input:checked) { border-color: var(--stamp, #bd4d28); background: #faf0e9; }
+.app-page .pace-option small, .app-page .kind-option small { margin-top: .25rem; font-size: .78rem; line-height: 1.45; }
 
 /* Ratings, reviews and updates */
 .stars { color: #c77c02; letter-spacing: .05em; white-space: nowrap; }
