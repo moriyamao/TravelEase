@@ -52,7 +52,7 @@
 
 /* ---- Demo page ---- */
 .demo-main { max-width: var(--shell); margin: 0 auto; padding: 1.5rem clamp(1rem, 3vw, 2rem) 0; }
-.demo-banner { margin: 0 0 1.25rem; padding: .85rem 1.1rem; border: 1px solid #d6bf80; border-left: 4px solid var(--gold); border-radius: var(--radius-sm); background: #fdf8ea; font-size: .92rem; }
+.demo-banner { margin: 0 0 1.25rem; padding: .85rem 1.1rem; border: 1px solid var(--border-warning); border-left: 4px solid var(--gold); border-radius: var(--radius-sm); background: var(--tint-warning); font-size: .92rem; }
 .demo-banner a { font-weight: 700; }
 .demo-hero { padding: clamp(1.4rem, 3.5vw, 2.3rem); border-radius: var(--radius-lg); background: linear-gradient(135deg, #11273c 0%, #183d50 62%, #1f5f52 130%); color: #fff; }
 .demo-hero h1 { margin: .6rem 0 0; color: #fff; font-size: clamp(2rem, 4.8vw, 3.2rem); line-height: 1.04; }
@@ -133,7 +133,7 @@
 .onboarding-steps strong, .onboarding-steps small { display: block; }
 .onboarding-steps strong a { color: var(--stamp-dark); }
 .onboarding-steps small { margin-top: .15rem; color: var(--ink-muted); font-size: .8rem; }
-.onboarding-num { display: grid; place-items: center; flex: none; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--ink); color: #fff; font-size: .8rem; font-weight: 700; }
+.onboarding-num { display: grid; place-items: center; flex: none; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--ink-solid); color: var(--on-ink); font-size: .8rem; font-weight: 700; }
 .onboarding-steps li.is-done .onboarding-num { background: var(--route); }
 .onboarding-demo { margin: .4rem 0 0; color: var(--ink-muted); font-size: .85rem; }
 @media (max-width: 760px) { .onboarding-steps { grid-template-columns: 1fr; } }

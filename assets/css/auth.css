@@ -58,7 +58,7 @@
 
 .auth-container button[type="submit"]:hover,
 .auth-container button[type="submit"]:focus {
-    background: var(--stamp-dark);
+    background: var(--stamp-hover);
 }
 
 @media (max-width: 480px) {

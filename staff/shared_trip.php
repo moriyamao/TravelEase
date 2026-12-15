@@ -61,6 +61,8 @@ $time = fn(?string $t) => $t === null ? null : substr($t, 0, 5);
     <link rel="stylesheet" href="/assets/css/support-access.css">
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/pages.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body>
     <?php $navCurrent = 'queue'; require __DIR__ . '/../includes/partials/app_header.php'; ?>
@@ -96,7 +98,7 @@ $time = fn(?string $t) => $t === null ? null : substr($t, 0, 5);
                                 <span class="support-time"><?= $item['item_time'] !== null ? $e($time($item['item_time']) . ($item['end_time'] !== null ? '–' . $time($item['end_time']) : '')) : 'Any time' ?></span>
                                 <div>
                                     <strong><?= $e($item['title']) ?></strong><?= $item['completed_at'] !== null ? ' <span class="support-shared">Done</span>' : '' ?>
-                                    <p class="support-trip-meta"><?= $e(ITINERARY_CATEGORIES[$item['category'] ?? ''] ?? 'Uncategorized') ?><?= $item['location'] !== null && $item['location'] !== '' ? ' &middot; ' . $e($item['location']) : '' ?></p>
+                                    <p class="support-trip-meta"><?= $e(ITINERARY_CATEGORIES[$item['category'] ?? ''] ?? ITINERARY_NO_CATEGORY) ?><?= $item['location'] !== null && $item['location'] !== '' ? ' &middot; ' . $e($item['location']) : '' ?></p>
                                     <?php if ($item['notes'] !== null && $item['notes'] !== ''): ?><p class="support-notes"><?= nl2br($e($item['notes'])) ?></p><?php endif; ?>
                                 </div>
                             </li>

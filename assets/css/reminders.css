@@ -1,5 +1,5 @@
 /* Trip reminders page (FR-25) */
-.reminder-card { margin-top: 1.2rem; padding: clamp(1.1rem, 2.5vw, 1.6rem); border: 1px solid var(--line); border-radius: 14px; background: rgba(255,254,251,.62); overflow-wrap: anywhere; }
+.reminder-card { margin-top: 1.2rem; padding: clamp(1.1rem, 2.5vw, 1.6rem); border: 1px solid var(--line); border-radius: 14px; background: rgba(var(--surface-rgb), .62); overflow-wrap: anywhere; }
 .reminder-note { margin: .5rem 0 0; color: var(--ink-muted); font-size: .82rem; }
 .reminder-note a { color: var(--stamp-dark); font-weight: 700; }
 .reminder-form-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .8rem 1rem; }

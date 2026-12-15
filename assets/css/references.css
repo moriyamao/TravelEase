@@ -1,5 +1,5 @@
 /* Booking references page (FR-24, references only) and trip progress (FR-26) */
-.reference-card { margin-top: 1.2rem; padding: clamp(1.1rem, 2.5vw, 1.6rem); border: 1px solid var(--line); border-radius: 14px; background: rgba(255,254,251,.62); overflow-wrap: anywhere; }
+.reference-card { margin-top: 1.2rem; padding: clamp(1.1rem, 2.5vw, 1.6rem); border: 1px solid var(--line); border-radius: 14px; background: rgba(var(--surface-rgb), .62); overflow-wrap: anywhere; }
 .reference-note { margin: .5rem 0 0; color: var(--ink-muted); font-size: .82rem; }
 .reference-list { margin: .4rem 0 0; padding: 0; list-style: none; }
 .reference-item { padding: .9rem 0; border-bottom: 1px solid var(--line); }

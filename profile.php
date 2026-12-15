@@ -139,6 +139,8 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
     <link rel="stylesheet" href="/assets/css/notifications.css">
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/pages.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body>
     <?php $navCurrent = 'profile'; require __DIR__ . '/includes/partials/app_header.php'; ?>
@@ -162,15 +164,24 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
                 </ul>
             <?php endif; ?>
 
-            <div class="profile-picture-current">
-                <?php $pictureSrc = profile_picture_src($user['profile_picture']); ?>
-                <?php if ($pictureSrc !== null): ?>
-                    <img src="<?= htmlspecialchars($pictureSrc, ENT_QUOTES, 'UTF-8') ?>" alt="Your profile picture" class="profile-picture-img">
-                <?php else: ?>
-                    <div class="profile-picture-placeholder">
-                        <?= htmlspecialchars(mb_substr($user['name'], 0, 1), ENT_QUOTES, 'UTF-8') ?>
-                    </div>
-                <?php endif; ?>
+            <div class="profile-picture-current avatar-editor" data-avatar-editor>
+                <div class="avatar-frame">
+                    <?php $pictureSrc = profile_picture_src($user['profile_picture']); ?>
+                    <?php if ($pictureSrc !== null): ?>
+                        <img src="<?= htmlspecialchars($pictureSrc, ENT_QUOTES, 'UTF-8') ?>" alt="Your profile picture" class="profile-picture-img">
+                    <?php else: ?>
+                        <div class="profile-picture-placeholder">
+                            <?= htmlspecialchars(mb_substr($user['name'], 0, 1), ENT_QUOTES, 'UTF-8') ?>
+                        </div>
+                    <?php endif; ?>
+                    <button type="button" class="avatar-edit" data-avatar-pick title="Change profile picture">
+                        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25Zm17.7-10.2a1 1 0 0 0 0-1.42l-2.33-2.33a1 1 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.83-1.83Z"/></svg>
+                        <span class="sr-only">Change profile picture</span>
+                    </button>
+                </div>
+                <p class="avatar-caption">JPG, PNG or WEBP. Use the pencil to choose a photo and crop it.</p>
+                <p class="avatar-message field-error" role="alert" hidden></p>
+                <input type="file" id="avatar-picker" accept="image/jpeg,image/png,image/webp" class="visually-hidden" tabindex="-1" aria-hidden="true">
             </div>
 
             <form method="post" action="/profile.php" enctype="multipart/form-data" novalidate data-live-validate>
@@ -184,12 +195,25 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
                 <label>Email</label>
                 <p class="profile-email"><?= htmlspecialchars($user['email'], ENT_QUOTES, 'UTF-8') ?></p>
 
-                <label for="profile_picture">Profile picture (optional)</label>
-                <input type="file" id="profile_picture" name="profile_picture" accept="image/jpeg,image/png,image/webp" data-max-bytes="2097152" data-label="Profile picture" data-type-message="Choose a JPG, PNG or WEBP image.">
-                <p class="field-hint">JPG, PNG, or WEBP. Max 2MB.</p>
+                <div class="avatar-fallback">
+                    <label for="profile_picture">Profile picture</label>
+                    <input type="file" id="profile_picture" name="profile_picture" accept="image/jpeg,image/png,image/webp" data-max-bytes="2097152" data-label="Profile picture" data-type-message="Choose a JPG, PNG or WEBP image.">
+                    <p class="field-hint">JPG, PNG, or WEBP. Max 2MB.</p>
+                </div>
 
-                <button type="submit">Save Changes</button>
+                <button type="submit">Save changes</button>
             </form>
+            <dialog class="avatar-dialog" id="avatar-crop" aria-labelledby="avatar-crop-title">
+                <h2 id="avatar-crop-title">Crop your picture</h2>
+                <p class="field-hint">Drag to move it. Zoom with the slider or your mouse wheel. The circle is what others see.</p>
+                <div class="avatar-crop-stage"><canvas width="320" height="320" tabindex="0" aria-label="Picture to crop. Use the arrow keys to move it and plus or minus to zoom."></canvas></div>
+                <label for="avatar-zoom" class="avatar-zoom-label"><span aria-hidden="true">−</span><span class="sr-only">Zoom</span>
+                    <input type="range" id="avatar-zoom" min="1" max="4" step="0.01" value="1"><span aria-hidden="true">+</span></label>
+                <div class="avatar-dialog-actions">
+                    <button type="button" class="btn-secondary" data-crop-cancel>Cancel</button>
+                    <button type="button" class="btn-primary" data-crop-save>Save picture</button>
+                </div>
+            </dialog>
         </div>
         <section class="form-card" id="email" aria-labelledby="email-heading">
             <h2 id="email-heading">Email address</h2>
@@ -265,7 +289,7 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
             <?php elseif (!$signins): ?>
                 <p>No sign-ins recorded yet. Your next sign-in will appear here.</p>
             <?php else: ?>
-                <ul class="signin-list">
+                <ul class="signin-list" id="signin-list" data-load-more="3" data-load-step="5" data-load-noun="sign-ins">
                     <?php foreach ($signins as $event): ?>
                         <li class="signin-<?= htmlspecialchars($event['outcome'], ENT_QUOTES, 'UTF-8') ?>">
                             <div>
@@ -385,5 +409,7 @@ $backLink = $dashboardByRole[current_user_role()] ?? '/public/index.php';
         <?php endif; ?>
     </main>
     <script src="/assets/js/form-validation.js" defer></script>
+<script src="/assets/js/avatar-crop.js" defer></script>
+<script src="/assets/js/load-more.js" defer></script>
 </body>
 </html>

@@ -149,6 +149,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <title>Sign In — TravelEase</title>
     <link rel="stylesheet" href="/assets/css/tokens.css">
     <link rel="icon" href="/assets/images/travelease-logo-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/css/auth.css"><link rel="stylesheet" href="/assets/css/app.css"><link rel="stylesheet" href="/assets/css/pages.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body class="auth-page">
     <div class="auth-shell"><aside class="auth-panel"><a class="auth-panel-brand" href="/public/index.php"><img src="/assets/images/travelease-logo-mark-light.svg" alt="" width="40" height="40"><span class="app-wordmark">Travel<span>Ease</span></span></a><div class="auth-panel-copy"><p class="auth-panel-kicker">Plan · organize · go</p><p class="auth-panel-title">Every route, date and plan in one calm place.</p></div><svg class="auth-panel-route" viewBox="0 0 600 260" aria-hidden="true" focusable="false"><path d="M20 230C300 230 300 60 560 60" fill="none" stroke="#f6f2e8" stroke-opacity=".9" stroke-width="10" stroke-linecap="round"/><path d="M20 250H580" fill="none" stroke="#f6f2e8" stroke-opacity=".18" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 14"/><circle cx="20" cy="230" r="13" fill="#f6f2e8"/><path d="M560 92c-12-16-24-27-24-44a24 24 0 1 1 48 0c0 17-12 28-24 44Z" fill="#bd4d28"/><circle cx="560" cy="48" r="9" fill="#f6f2e8"/></svg></aside>
@@ -195,16 +197,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <button type="submit">Sign in</button>
         </form>
 
+        <?php if ((getenv('GOOGLE_CLIENT_ID') ?: '') !== ''): ?>
+        <div class="google-signin" id="google-signin">
+            <div class="auth-divider"><span>or</span></div>
+            <div id="google-signin-error" class="form-errors" role="alert" style="display:none;"></div>
+            <!-- Google's official button renders here via Identity Services. -->
+            <div id="google-signin-button" class="google-signin-slot" aria-busy="true"></div>
+            <p class="google-signin-note">We only receive your name, email address and Google account ID.</p>
+        </div>
+        <?php endif; ?>
+
         <p class="auth-alt-action">
             Don't have an account? <a href="/auth/register.php">Create account</a>
         </p>
-
-        <div class="auth-divider"><span>or</span></div>
-
-        <div id="google-signin-error" class="form-errors" role="alert" style="display:none;"></div>
-
-        <!-- Google's official button renders here via Identity Services. -->
-        <div id="google-signin-button"></div>
     </main></div>
 
     <script src="/assets/js/form-validation.js" defer></script>
@@ -212,16 +217,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <script>
         window.onload = function () {
             // Ad blockers or a bad connection can stop Google's script loading;
-            // password sign-in must keep working without it.
-            if (!window.google || !google.accounts || !google.accounts.id) return;
+            // password sign-in must keep working without it, so the Google
+            // area is removed instead of leaving an empty gap.
+            var area = document.getElementById('google-signin');
+            var slot = document.getElementById('google-signin-button');
+            if (!area || !slot) return;
+            if (!window.google || !google.accounts || !google.accounts.id) { area.remove(); return; }
             google.accounts.id.initialize({
                 client_id: <?= json_encode(getenv('GOOGLE_CLIENT_ID') ?: '', JSON_UNESCAPED_SLASHES) ?>,
                 callback: handleGoogleCredential
             });
-            google.accounts.id.renderButton(
-                document.getElementById('google-signin-button'),
-                { theme: 'outline', size: 'large', width: 320 }
-            );
+            var render = function () {
+                slot.innerHTML = '';
+                var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+                google.accounts.id.renderButton(slot, {
+                    type: 'standard', theme: dark ? 'filled_black' : 'outline', size: 'large', shape: 'rectangular',
+                    text: 'continue_with', logo_alignment: 'center',
+                    width: Math.min(400, Math.max(200, Math.round(slot.getBoundingClientRect().width)))
+                });
+                slot.removeAttribute('aria-busy');
+            };
+            render();
+            document.addEventListener('travelease:theme', render);
         };
 
         function handleGoogleCredential(response) {

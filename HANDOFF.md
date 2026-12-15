@@ -74,7 +74,7 @@ As of December 9, 2026 the live database has every migration through 033; 034 (a
 
 ## Tests
 
-- **CI:** `.github/workflows/tests.yml` runs a PHP syntax check and ten
+- **CI:** `.github/workflows/tests.yml` runs a PHP syntax check and eleven
   Playwright suites on every pull request, against MySQL 8.4
   with fake mail and storage servers. A red ✗ on a PR means don't merge.
 - **Locally:** see `tests/e2e/README.md`. `run.sh` drops and recreates the
@@ -85,7 +85,7 @@ As of December 9, 2026 the live database has every migration through 033; 034 (a
 ## Decisions already made (don't re-litigate)
 
 - **Security first:** prepared statements only; CSRF on every POST; session
-  regenerated at sign-in; 30-minute idle sign-out; IDOR prevention through
+  regenerated at sign-in; 5-minute idle sign-out (typing or clicking counts as activity); IDOR prevention through
   `includes/trip_membership.php` on every trip page and action (non-members
   get 404, members without the permission get 403). Hiding a button is never
   the access check.

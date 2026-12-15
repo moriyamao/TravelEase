@@ -220,8 +220,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="stylesheet" href="/assets/css/dashboard.css">
     <link rel="stylesheet" href="/assets/css/trips.css">
     <link rel="stylesheet" href="/assets/css/auth.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/pages.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body>
     <?php $navCurrent = null; require __DIR__ . '/../../includes/partials/app_header.php'; ?>
@@ -257,19 +261,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <input type="text" id="destination" name="destination" required minlength="<?= TRIP_TEXT_MIN_LENGTH ?>" maxlength="<?= TRIP_TEXT_MAX_LENGTH ?>"
                        data-label="Destination" data-hint="<?= TRIP_TEXT_MIN_LENGTH ?>–<?= TRIP_TEXT_MAX_LENGTH ?> characters."
                        value="<?= htmlspecialchars($destination, ENT_QUOTES, 'UTF-8') ?>">
+                <div class="destination-map destination-map-inline" data-destination-map data-for="destination">
+                    <div class="destination-map-canvas" role="region" aria-label="Map of the destination"></div>
+                    <p class="destination-map-caption" aria-live="polite"></p>
+                </div>
 
-                <div class="form-row">
+                <div class="date-range" data-range-summary>
                     <div>
                         <label for="start_date">Start date</label>
                         <input type="date" id="start_date" name="start_date" required min="<?= TRIP_DATE_MIN ?>" max="<?= TRIP_DATE_MAX ?>" data-label="Start date"
                                value="<?= htmlspecialchars($startDate, ENT_QUOTES, 'UTF-8') ?>">
                     </div>
+                    <span class="date-range-arrow" aria-hidden="true">→</span>
                     <div>
                         <label for="end_date">End date</label>
                         <input type="date" id="end_date" name="end_date" required min="<?= TRIP_DATE_MIN ?>" max="<?= TRIP_DATE_MAX ?>"
                                data-after="start_date" data-max-days="<?= TRIP_MAX_DAYS ?>" data-label="End date"
                                value="<?= htmlspecialchars($endDate, ENT_QUOTES, 'UTF-8') ?>">
-                    </div>
+                        <p class="date-range-summary" aria-live="polite"></p>
+                </div>
                 </div>
 
                 <label for="status">Status</label>
@@ -301,13 +311,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <select id="time_zone" name="time_zone" aria-describedby="time-zone-help"><?php foreach (DateTimeZone::listIdentifiers() as $zone): ?><option value="<?= htmlspecialchars($zone, ENT_QUOTES, 'UTF-8') ?>" <?= $timeZone === $zone ? 'selected' : '' ?>><?= htmlspecialchars(str_replace('_', ' ', $zone), ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select>
                 <small id="time-zone-help">Automatic reminders that have not been sent move with a new zone. Custom reminders keep the moment you saved; only how they are shown changes.</small>
 
-                <label for="notes">Notes (optional)</label>
-                <textarea id="notes" name="notes" rows="4" maxlength="5000" data-label="Notes"><?= htmlspecialchars($notes, ENT_QUOTES, 'UTF-8') ?></textarea>
+                <label for="notes">Trip purpose and notes</label>
+                <textarea id="notes" name="notes" rows="4" maxlength="5000" data-label="Trip purpose and notes" data-hint="What is this trip for? For example: a family reunion, a birthday getaway or a work conference. Shown on the trip page." placeholder="e.g. Celebrating Ana's 30th with the college barkada"><?= htmlspecialchars($notes, ENT_QUOTES, 'UTF-8') ?></textarea>
 
                 <button type="submit"><?= $staleConflict ? 'Save changes again' : 'Save Changes' ?></button>
             </form>
         </div>
     </main>
     <script src="/assets/js/form-validation.js" defer></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+    <script src="/assets/js/destination-map.js" defer></script>
 </body>
 </html>

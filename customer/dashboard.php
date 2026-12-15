@@ -121,6 +121,8 @@ $navCurrent = 'trips';
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/home.css">
     <link rel="stylesheet" href="/assets/css/extras.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body class="app-body">
     <?php require __DIR__ . '/../includes/partials/app_header.php'; ?>

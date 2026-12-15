@@ -62,6 +62,8 @@ $byIp = array_count_values(array_filter(array_column($rows, 'registration_ip')))
     <link rel="stylesheet" href="/assets/css/dashboard.css">
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/pages.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body>
     <?php $navCurrent = 'pending'; require __DIR__ . '/../includes/partials/app_header.php'; ?>

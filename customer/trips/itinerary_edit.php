@@ -247,6 +247,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="stylesheet" href="/assets/css/auth.css">
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/pages.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body>
     <?php $navCurrent = null; require __DIR__ . '/../../includes/partials/app_header.php'; ?>
@@ -271,6 +273,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <p><a href="/customer/trips/itinerary_edit.php?id=<?= (int) $itemId ?>">Load the latest version instead</a></p>
                 <?php endif; ?>
 
+                <p class="form-legend"><span class="required-mark" aria-hidden="true">*</span> Required field. Everything else can be left blank.</p>
+
                 <label for="title">Title</label>
                 <input type="text" id="title" name="title" required maxlength="150" data-label="Title"
                        value="<?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?>">
@@ -284,33 +288,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                value="<?= htmlspecialchars($itemDate, ENT_QUOTES, 'UTF-8') ?>">
                     </div>
                     <div>
-                        <label for="item_time">Start time (optional)</label>
+                        <label for="item_time">Start time</label>
                         <input type="time" id="item_time" name="item_time"
                                value="<?= htmlspecialchars(substr($itemTime, 0, 5), ENT_QUOTES, 'UTF-8') ?>">
                     </div>
                     <div>
-                        <label for="end_time">End time (optional)</label>
+                        <label for="end_time">End time</label>
                         <input type="time" id="end_time" name="end_time" data-start-time="item_time" data-label="End time"
                                value="<?= htmlspecialchars($endTime, ENT_QUOTES, 'UTF-8') ?>">
                     </div>
                 </div>
 
-                <label for="location">Location (optional)</label>
+                <label for="location">Location</label>
                 <input type="text" id="location" name="location" maxlength="150"
                        value="<?= htmlspecialchars($location, ENT_QUOTES, 'UTF-8') ?>">
 
                 <div class="form-row">
                     <div>
-                        <label for="category">Category (optional)</label>
+                        <label for="category">Category</label>
                         <select id="category" name="category">
-                            <option value="">Uncategorized</option>
+                            <option value="">Not sure yet (no category)</option>
                             <?php foreach (ITINERARY_CATEGORIES as $value => $label): ?>
                                 <option value="<?= $value ?>" <?= $category === $value ? 'selected' : '' ?>><?= $label ?></option>
                             <?php endforeach; ?>
                         </select>
+                                        <p class="field-hint"><?= htmlspecialchars(ITINERARY_CATEGORY_HELP, ENT_QUOTES, 'UTF-8') ?></p>
                     </div>
                     <div>
-                        <label for="assignee_id">Assigned to (optional)</label>
+                        <label for="assignee_id">Assigned to</label>
                         <select id="assignee_id" name="assignee_id">
                             <option value="">Unassigned</option>
                             <?php foreach ($assignable as $person): ?>
@@ -325,20 +330,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <div class="form-row">
                     <div>
-                        <label for="estimated_cost">Estimated cost in <?= htmlspecialchars($item['budget_currency'], ENT_QUOTES, 'UTF-8') ?> (optional)</label>
+                        <label for="estimated_cost">Estimated cost in <?= htmlspecialchars($item['budget_currency'], ENT_QUOTES, 'UTF-8') ?></label>
                         <input type="text" inputmode="decimal" id="estimated_cost" name="estimated_cost" data-rule="money" data-label="Estimated cost"
                                placeholder="e.g. 1500.00"
                                value="<?= htmlspecialchars($estimated, ENT_QUOTES, 'UTF-8') ?>">
                     </div>
                     <div>
-                        <label for="actual_cost">Actual cost in <?= htmlspecialchars($item['budget_currency'], ENT_QUOTES, 'UTF-8') ?> (optional)</label>
+                        <label for="actual_cost">Actual cost in <?= htmlspecialchars($item['budget_currency'], ENT_QUOTES, 'UTF-8') ?></label>
                         <input type="text" inputmode="decimal" id="actual_cost" name="actual_cost" data-rule="money" data-label="Actual cost"
                                placeholder="e.g. 1620.00"
                                value="<?= htmlspecialchars($actual, ENT_QUOTES, 'UTF-8') ?>">
                     </div>
                 </div>
 
-                <label for="notes">Notes (optional)</label>
+                <label for="notes">Notes</label>
                 <textarea id="notes" name="notes" rows="3" maxlength="2000"><?= htmlspecialchars($notes, ENT_QUOTES, 'UTF-8') ?></textarea>
 
                 <button type="submit"><?= $staleConflict ? 'Save changes again' : 'Save Changes' ?></button>

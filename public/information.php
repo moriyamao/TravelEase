@@ -18,6 +18,8 @@ $updated = 'December 4, 2026';
     <link rel="stylesheet" href="/assets/css/information.css">
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/pages.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body>
     <main class="info-page">
@@ -193,9 +195,9 @@ $updated = 'December 4, 2026';
                 <dt>Geoapify</dt>
                 <dd>Place search, nearby search and travel-time estimates. It receives only the search text you type, a saved place's coordinates for a nearby search, or two saved places' coordinates when a member checks travel times, from our server. Trip notes, activity titles and member details are not sent.</dd>
                 <dt>OpenStreetMap and Leaflet</dt>
-                <dd>The Places &amp; map page loads the Leaflet map library from unpkg.com and map images from OpenStreetMap's tile servers. Your browser connects to them directly, so they receive your IP address and the map area you view. Directions links open OpenStreetMap in a new tab.</dd>
+                <dd>The Places &amp; map page and the destination map on the Plan a trip and Edit trip pages load the Leaflet map library from unpkg.com and map images from OpenStreetMap's tile servers. Your browser connects to them directly, so they receive your IP address and the map area you view. Directions links open OpenStreetMap in a new tab. Place names in the itinerary and in AI ideas link to Google Maps, which opens in a new tab only when you click one.</dd>
                 <dt>Open-Meteo</dt>
-                <dd>When a trip's dates fall within the next 16 days, the trip page asks Open-Meteo for a weather forecast. Your browser sends it the trip's destination text, then the matching place's coordinates. Nothing else about the trip or its members is sent, and your browser's connection exposes your IP address.</dd>
+                <dd>When a trip's dates fall within the next 16 days, the trip page asks Open-Meteo for a weather forecast. While you type a destination on the Plan a trip or Edit trip page, your browser also sends the place name to Open-Meteo to find it on the map. Your browser sends it the trip's destination text, then the matching place's coordinates. Nothing else about the trip or its members is sent, and your browser's connection exposes your IP address.</dd>
                 <dt>Frankfurter</dt>
                 <dd>The trip page's budget card loads European Central Bank exchange rates from Frankfurter to show totals in another currency. Your browser sends only the currency codes; amounts are converted on your device.</dd>
                 <dt>ExchangeRate-API</dt>

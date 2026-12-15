@@ -33,6 +33,19 @@
             setTimeout(function () { window.location.href = '/auth/login.php?idle=1'; }, 1500);
         }
     }
+    // Typing, clicking or scrolling counts as activity: at most once a minute
+    // it quietly tells the server (which resets its own timer) and restarts
+    // the countdown, so nobody is signed out in the middle of filling a form.
+    var lastPing = Date.now();
+    ['keydown', 'pointerdown', 'input', 'wheel', 'touchstart'].forEach(function (type) {
+        document.addEventListener(type, function () {
+            if (!box.hidden || Date.now() - lastPing < 60000) return;
+            lastPing = Date.now();
+            fetch('/auth/keepalive.php', { method: 'POST', credentials: 'same-origin' }).then(function (r) {
+                if (r.status === 204) start();
+            }).catch(function () {});
+        }, { passive: true, capture: true });
+    });
     box.querySelector('[data-idle-stay]').addEventListener('click', function () {
         fetch('/auth/keepalive.php', { method: 'POST', credentials: 'same-origin' }).then(function (r) {
             if (r.status === 204) start(); else window.location.href = '/auth/login.php?idle=1';

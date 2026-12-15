@@ -1,5 +1,5 @@
 /* Support trip sharing (FR-32): customer sharing page, staff dashboard and shared-trip view */
-.support-card { margin-top: 1.2rem; padding: clamp(1.1rem, 2.5vw, 1.6rem); border: 1px solid var(--line); border-radius: 14px; background: rgba(255,254,251,.62); overflow-wrap: anywhere; }
+.support-card { margin-top: 1.2rem; padding: clamp(1.1rem, 2.5vw, 1.6rem); border: 1px solid var(--line); border-radius: 14px; background: rgba(var(--surface-rgb), .62); overflow-wrap: anywhere; }
 .support-card h2 { margin: 0 0 .5rem; }
 .support-card p { color: var(--ink-muted); line-height: 1.6; }
 .support-note, .support-trip-meta { color: var(--ink-muted); font-size: .85rem; margin: .2rem 0 0; }
