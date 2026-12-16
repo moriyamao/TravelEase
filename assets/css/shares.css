@@ -68,3 +68,5 @@
 @media (max-width: 480px) {
     .share-itinerary li { grid-template-columns: 1fr; }
 }
+.rsvp-note { box-sizing: border-box; width: 100%; padding: .55rem .7rem; border: 1px solid #c6bdaa; border-radius: 8px; background: #fffefb; font: inherit; }
+.share-form .share-choice { font-size: 1rem; }

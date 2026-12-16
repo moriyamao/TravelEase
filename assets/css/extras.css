@@ -137,3 +137,20 @@
 .onboarding-steps li.is-done .onboarding-num { background: var(--route); }
 .onboarding-demo { margin: .4rem 0 0; color: var(--ink-muted); font-size: .85rem; }
 @media (max-width: 760px) { .onboarding-steps { grid-template-columns: 1fr; } }
+/* Event guest list (customer/trips/guests.php) */
+.guest-totals { margin-bottom: 1rem; }
+.guest-list { margin: .4rem 0 0; padding: 0; list-style: none; }
+.guest-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .8rem 0; border-bottom: 1px solid var(--line, #ddd7ca); }
+.guest-text { min-width: 0; overflow-wrap: anywhere; }
+.guest-text small { display: block; color: var(--ink-muted, #5b6470); }
+.guest-note { margin: .3rem 0 0; font-size: .9rem; color: var(--ink-muted, #5b6470); }
+.guest-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.guest-actions form { margin: 0; display: flex; gap: .3rem; align-items: center; }
+.guest-actions select { padding: .3rem .4rem; border: 1px solid var(--line-dark, #c6bdaa); border-radius: 7px; font: inherit; font-size: .85rem; }
+.rsvp-going .guest-rsvp { color: var(--route, #24745b); font-weight: 700; }
+.rsvp-declined .guest-rsvp { color: var(--caution, #b13c32); }
+.form-card .guest-list button[type="submit"] { width: auto; margin: 0; box-shadow: none; }
+.form-card .guest-list button.btn-secondary { min-height: 36px; padding: .4rem .75rem; border: 1px solid var(--line-dark, #c6bdaa); border-radius: 8px; background: var(--paper-white, #fffefb); color: var(--ink, #172b42); font-size: .82rem; font-weight: 700; }
+.form-card .guest-list button.btn-secondary:hover, .form-card .guest-list button.btn-secondary:focus { background: var(--paper-white, #fffefb); border-color: var(--ink, #172b42); }
+.form-card .guest-list button.link-danger { padding: 0 .4rem; border: 0; background: none; color: var(--caution, #b13c32); font-size: .85rem; font-weight: 600; }
+.form-card .guest-list button.link-danger:hover, .form-card .guest-list button.link-danger:focus { background: none; text-decoration: underline; }
