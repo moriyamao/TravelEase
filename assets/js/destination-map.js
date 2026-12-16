@@ -41,13 +41,18 @@
         return results[0];
     }
     function ensureMap() {
-        if (map || !window.L || !canvas) return map;
+        if (!window.L || !canvas) return null;
+        box.classList.add('has-map');
+        if (!canvas.clientWidth || !canvas.clientHeight) {
+            if (!map) box.classList.remove('has-map');
+            return null;
+        }
+        if (map) return map;
         map = L.map(canvas, { zoomControl: true, attributionControl: true, scrollWheelZoom: false }).setView([12.8797, 121.774], 4);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 18,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         }).addTo(map);
-        box.classList.add('has-map');
         return map;
     }
     function say(text, state) {
@@ -94,7 +99,6 @@
             });
             input.addEventListener('change', function () { clearTimeout(timer); lookup(input.value); });
         }
-        if (map) setTimeout(function () { map.invalidateSize(); }, 200);
     }
     if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
 })();
