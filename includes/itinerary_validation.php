@@ -62,7 +62,7 @@ function validate_item_time(string $itemTime): ?string
     return null;
 }
 
-/** FR-19 categories (value => label). Empty means "Uncategorized". */
+/** FR-19 categories (value => label). Empty means the traveler has not chosen one yet. */
 const ITINERARY_CATEGORIES = [
     'sightseeing' => 'Sightseeing',
     'food'        => 'Food',
@@ -72,6 +72,12 @@ const ITINERARY_CATEGORIES = [
     'shopping'    => 'Shopping',
     'other'       => 'Other',
 ];
+
+/** Label for an activity or place with no category chosen yet. */
+const ITINERARY_NO_CATEGORY = 'No category yet';
+
+/** Why categories exist, shown under every category field. */
+const ITINERARY_CATEGORY_HELP = 'Categories group costs on the Expenses tab, so you can see how much goes to food, transport, lodging and so on.';
 
 /**
  * Activity order within one day. The page, the reorder action and new

@@ -72,6 +72,8 @@ $when = fn($value) => $value === null ? '' : gmdate('M j, Y, H:i', $utc($value))
     <link rel="stylesheet" href="/assets/css/shares.css">
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/pages.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body>
     <?php $navCurrent = null; require __DIR__ . '/../../includes/partials/app_header.php'; ?>

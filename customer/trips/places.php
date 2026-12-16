@@ -83,7 +83,7 @@ unset($_SESSION['trip_place_notice'], $_SESSION['trip_place_error']);
 $e = fn($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $osmView = fn($p) => 'https://www.openstreetmap.org/?mlat=' . rawurlencode((string) $p['latitude']) . '&mlon=' . rawurlencode((string) $p['longitude']) . '#map=17/' . rawurlencode((string) $p['latitude']) . '/' . rawurlencode((string) $p['longitude']);
 $osmDirections = fn($p) => 'https://www.openstreetmap.org/directions?route=%3B' . rawurlencode($p['latitude'] . ',' . $p['longitude']);
-$categoryLabel = fn($c) => ITINERARY_CATEGORIES[$c ?? ''] ?? 'Uncategorized';
+$categoryLabel = fn($c) => ITINERARY_CATEGORIES[$c ?? ''] ?? ITINERARY_NO_CATEGORY;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -100,6 +100,8 @@ $categoryLabel = fn($c) => ITINERARY_CATEGORIES[$c ?? ''] ?? 'Uncategorized';
           integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/pages.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body>
     <?php $navCurrent = null; require __DIR__ . '/../../includes/partials/app_header.php'; ?>
@@ -158,15 +160,15 @@ $categoryLabel = fn($c) => ITINERARY_CATEGORIES[$c ?? ''] ?? 'Uncategorized';
                 <input type="hidden" name="source" value="manual">
                 <label for="new-name">Name</label>
                 <input id="new-name" name="name" required maxlength="150" data-label="Place name">
-                <label for="new-address">Address (optional)</label>
+                <label for="new-address">Address</label>
                 <input id="new-address" name="address" maxlength="255" data-label="Address">
                 <div class="form-row">
-                    <div><label for="new-lat">Latitude (optional)</label><input id="new-lat" name="latitude" inputmode="decimal" placeholder="35.0116" data-rule="latitude" data-pair="new-lon" data-label="Latitude"></div>
-                    <div><label for="new-lon">Longitude (optional)</label><input id="new-lon" name="longitude" inputmode="decimal" placeholder="135.7681" data-rule="longitude" data-pair="new-lat" data-label="Longitude"></div>
+                    <div><label for="new-lat">Latitude</label><input id="new-lat" name="latitude" inputmode="decimal" placeholder="35.0116" data-rule="latitude" data-pair="new-lon" data-label="Latitude"></div>
+                    <div><label for="new-lon">Longitude</label><input id="new-lon" name="longitude" inputmode="decimal" placeholder="135.7681" data-rule="longitude" data-pair="new-lat" data-label="Longitude"></div>
                 </div>
-                <label for="new-category">Category (optional)</label>
+                <label for="new-category">Category</label>
                 <select id="new-category" name="category">
-                    <option value="">Uncategorized</option>
+                    <option value="">Not sure yet (no category)</option>
                     <?php foreach (ITINERARY_CATEGORIES as $value => $label): ?>
                         <option value="<?= $value ?>"><?= $label ?></option>
                     <?php endforeach; ?>
@@ -217,7 +219,7 @@ $categoryLabel = fn($c) => ITINERARY_CATEGORIES[$c ?? ''] ?? 'Uncategorized';
                                         <input type="hidden" name="version" value="<?= (int) $p['version'] ?>">
                                         <label for="name-<?= (int) $p['id'] ?>">Name</label>
                                         <input id="name-<?= (int) $p['id'] ?>" name="name" required maxlength="150" data-label="Place name" value="<?= $e($p['name']) ?>">
-                                        <label for="address-<?= (int) $p['id'] ?>">Address (optional)</label>
+                                        <label for="address-<?= (int) $p['id'] ?>">Address</label>
                                         <input id="address-<?= (int) $p['id'] ?>" name="address" maxlength="255" value="<?= $e($p['address']) ?>">
                                         <div class="form-row">
                                             <div><label for="lat-<?= (int) $p['id'] ?>">Latitude</label><input id="lat-<?= (int) $p['id'] ?>" name="latitude" inputmode="decimal" data-rule="latitude" data-pair="lon-<?= (int) $p['id'] ?>" data-label="Latitude" value="<?= $e($p['latitude']) ?>"></div>
@@ -225,7 +227,7 @@ $categoryLabel = fn($c) => ITINERARY_CATEGORIES[$c ?? ''] ?? 'Uncategorized';
                                         </div>
                                         <label for="category-<?= (int) $p['id'] ?>">Category</label>
                                         <select id="category-<?= (int) $p['id'] ?>" name="category">
-                                            <option value="">Uncategorized</option>
+                                            <option value="">Not sure yet (no category)</option>
                                             <?php foreach (ITINERARY_CATEGORIES as $value => $label): ?>
                                                 <option value="<?= $value ?>" <?= $p['category'] === $value ? 'selected' : '' ?>><?= $label ?></option>
                                             <?php endforeach; ?>

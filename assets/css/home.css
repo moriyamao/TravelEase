@@ -33,7 +33,7 @@
 .next-trip-actions { grid-area: actions; display: flex; flex-wrap: wrap; gap: .5rem; }
 .btn-light, .btn-outline-light { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: .6rem 1.1rem; border-radius: 10px; font-size: .9rem; font-weight: 700; text-decoration: none; }
 .btn-light { background: #fff; color: var(--ink); }
-.btn-light:hover { background: #f1ede4; }
+.btn-light:hover { background: var(--paper-deep); }
 .btn-outline-light { border: 1px solid rgba(255,255,255,.4); color: #fff; }
 .btn-outline-light:hover { background: rgba(255,255,255,.1); }
 .next-trip :focus-visible { outline-color: #fff; }
@@ -47,7 +47,7 @@
 .journeys-toolbar { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-4); }
 .segmented { display: inline-flex; gap: .2rem; margin-top: .6rem; padding: .2rem; border: 1px solid var(--line); border-radius: 999px; background: var(--paper-white); }
 .segmented a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 .95rem; border-radius: 999px; color: var(--ink-soft); font-size: .85rem; font-weight: 700; text-decoration: none; }
-.segmented a[aria-current="page"] { background: var(--ink); color: #fff; }
+.segmented a[aria-current="page"] { background: var(--ink-solid); color: var(--on-ink); }
 .home .trip-filter-bar { display: flex; flex-wrap: wrap; gap: .5rem; }
 .home .trip-filter-bar input, .home .trip-filter-bar select { height: 44px; min-height: 44px; border-radius: 10px; font-size: .88rem; }
 .home .trip-filter-bar input { width: 230px; }
@@ -61,7 +61,7 @@
 .journey[hidden] { display: none; }
 .journey:hover { border-color: var(--ink); box-shadow: var(--shadow); }
 .journey:focus-within { border-color: var(--ink); }
-.journey-date { display: grid; justify-items: center; padding: .55rem .3rem; border-radius: 10px; background: var(--ink); color: #fff; text-align: center; line-height: 1.05; }
+.journey-date { display: grid; justify-items: center; padding: .55rem .3rem; border-radius: 10px; background: var(--hero); color: #fff; text-align: center; line-height: 1.05; }
 .journey-date span { font-family: var(--mono); font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; }
 .journey-date strong { font-family: var(--serif); font-size: 1.75rem; }
 .journey-date small { color: rgba(255,255,255,.75); font-size: .7rem; }
@@ -78,7 +78,7 @@
 .journey-destination { margin: .2rem 0 0; color: var(--ink-soft); font-size: .9rem; }
 .journey-meta { display: flex; flex-wrap: wrap; gap: .25rem .9rem; margin: .5rem 0 0; color: var(--ink-muted); font-size: .8rem; }
 
-.home-empty { display: grid; justify-items: center; gap: .3rem; padding: 2.5rem 1.5rem; border: 1px dashed var(--line-dark); border-radius: var(--radius); background: rgba(255,254,251,.6); text-align: center; }
+.home-empty { display: grid; justify-items: center; gap: .3rem; padding: 2.5rem 1.5rem; border: 1px dashed var(--line-dark); border-radius: var(--radius); background: rgba(var(--surface-rgb), .6); text-align: center; }
 .home-empty img { width: 56px; height: 56px; }
 .home-empty h4 { margin: .4rem 0 0; font-size: 1.4rem; }
 .home-empty p { max-width: 46ch; margin: 0 0 .8rem; color: var(--ink-muted); }

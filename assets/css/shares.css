@@ -5,7 +5,7 @@
 /* ---- Owner management page (loaded after tokens/dashboard/trips) ---- */
 .dashboard-header { flex-wrap: wrap; row-gap: .5rem; }
 .share-trip-name { margin: .2rem 0 0; color: var(--ink-muted, #6f706b); font-weight: 700; overflow-wrap: anywhere; }
-.share-card { margin-top: 1.2rem; padding: clamp(1.1rem, 2.5vw, 1.6rem); border: 1px solid var(--line, #ddd7ca); border-radius: 14px; background: rgba(255, 254, 251, .62); overflow-wrap: anywhere; }
+.share-card { margin-top: 1.2rem; padding: clamp(1.1rem, 2.5vw, 1.6rem); border: 1px solid var(--line, #ddd7ca); border-radius: 14px; background: rgba(var(--surface-rgb), .62); overflow-wrap: anywhere; }
 .share-card h2 { margin: 0 0 .5rem; }
 .share-card p, .share-facts { color: var(--ink-muted, #6f706b); line-height: 1.6; }
 .share-facts { margin: .3rem 0 0; padding-left: 1.2rem; }
@@ -22,7 +22,7 @@
 .share-form select { padding: .45rem .6rem; border: 1px solid var(--line-dark, #c6bdaa); border-radius: 8px; background: var(--paper-white, #fffefb); font: inherit; }
 .share-choice { display: flex; align-items: flex-start; gap: .5rem; font-weight: 400; color: var(--ink, #172b42); }
 .share-choice input { margin-top: .25rem; flex: none; }
-.share-warning { padding: .7rem .9rem; border: 1px solid #e3b7b0; border-radius: 8px; background: var(--caution-bg, #fbeae5); }
+.share-warning { padding: .7rem .9rem; border: 1px solid var(--border-danger); border-radius: 8px; background: var(--caution-bg, #fbeae5); }
 .share-warning p { margin: 0 0 .5rem; color: var(--caution, #b13c32); }
 .share-warning[hidden] { display: none; }
 .share-list { margin: .4rem 0 0; padding: 0; list-style: none; }
@@ -38,32 +38,32 @@
 /* ---- Public landing page ---- */
 .share-public {
     margin: 0;
-    background: #f6f3eb;
-    color: #172b42;
+    background: var(--paper);
+    color: var(--ink);
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     line-height: 1.55;
 }
 .share-page { box-sizing: border-box; width: 100%; max-width: 44rem; margin: 0 auto; padding: 1rem 16px 3rem; overflow-wrap: anywhere; }
-.share-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; padding-bottom: .8rem; border-bottom: 1px solid #ddd7ca; }
-.share-header a { color: #172b42; font-size: .9rem; font-weight: 700; }
+.share-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; padding-bottom: .8rem; border-bottom: 1px solid var(--line); }
+.share-header a { color: var(--ink); font-size: .9rem; font-weight: 700; }
 .share-brand { display: inline-flex; align-items: center; gap: .5rem; font-family: Georgia, 'Times New Roman', serif; font-size: 1.3rem; font-weight: 700; }
 .share-brand-accent { color: #bd4d28; }
-.share-panel { margin-top: 1.2rem; padding: clamp(1rem, 3vw, 1.6rem); border: 1px solid #ddd7ca; border-radius: 14px; background: #fffefb; }
+.share-panel { margin-top: 1.2rem; padding: clamp(1rem, 3vw, 1.6rem); border: 1px solid var(--line); border-radius: 14px; background: var(--paper-white); }
 .share-panel[hidden], .share-status[hidden] { display: none; }
 .share-panel h1 { margin: .1rem 0 .3rem; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(1.5rem, 5vw, 2.1rem); line-height: 1.2; }
 .share-eyebrow { margin: 0; color: #933818; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .share-dates { margin: 0; font-weight: 600; }
-.share-zone, .share-note { margin: .2rem 0 0; color: #6f706b; font-size: .88rem; }
-.share-status { margin: 1.2rem 0 0; padding: .7rem .9rem; border: 1px solid #c6bdaa; border-radius: 8px; background: #fffefb; }
+.share-zone, .share-note { margin: .2rem 0 0; color: var(--ink-muted); font-size: .88rem; }
+.share-status { margin: 1.2rem 0 0; padding: .7rem .9rem; border: 1px solid var(--line-dark); border-radius: 8px; background: var(--paper-white); }
 .share-error { color: #b13c32; }
-.share-status.share-error { border-color: #e3b7b0; background: #fbeae5; }
+.share-status.share-error { border-color: var(--border-danger); background: var(--caution-bg); }
 .share-day { margin: 1.2rem 0 .3rem; font-size: 1rem; }
 .share-itinerary { margin: 0; padding: 0; list-style: none; }
-.share-itinerary li { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .2rem .8rem; padding: .55rem 0; border-bottom: 1px solid #ddd7ca; }
+.share-itinerary li { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .2rem .8rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
 .share-time { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: .82rem; color: #933818; }
-.share-location { display: block; color: #6f706b; font-size: .88rem; }
+.share-location { display: block; color: var(--ink-muted); font-size: .88rem; }
 .share-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
-.share-public .share-button-secondary { background: #fffefb; }
+.share-public .share-button-secondary { background: var(--paper-white); }
 .share-public form { margin: .8rem 0 0; }
 @media (max-width: 480px) {
     .share-itinerary li { grid-template-columns: 1fr; }

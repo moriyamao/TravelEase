@@ -215,9 +215,13 @@ $dayCount = $values['start_date'] && $values['end_date'] && !validate_trip_dates
     <link rel="stylesheet" href="/assets/css/tokens.css">
     <link rel="stylesheet" href="/assets/css/dashboard.css">
     <link rel="stylesheet" href="/assets/css/trips.css">
-    <link rel="stylesheet" href="/assets/css/planning.css?v=20261211-1">
+    <link rel="stylesheet" href="/assets/css/planning.css?v=20261216-1">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/pages.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body>
     <?php $navCurrent = 'trips'; require __DIR__ . '/../../includes/partials/app_header.php'; ?>
@@ -231,9 +235,12 @@ $dayCount = $values['start_date'] && $values['end_date'] && !validate_trip_dates
                 <li <?= $step === 'details' ? 'aria-current="step"' : '' ?>><span>01</span><div><strong>Set the scene</strong><small>Where, when, and your style</small></div></li>
                 <li <?= $step === 'review' ? 'aria-current="step"' : '' ?>><span>02</span><div><strong>Make it yours</strong><small>Review ideas and create your plan</small></div></li>
             </ol>
-            <div class="planning-postcard" aria-hidden="true">
-                <svg viewBox="0 0 320 145" fill="none"><path d="M18 115C70 115 37 36 104 39S177 157 207 76 264 20 299 36" stroke="currentColor" stroke-width="2" stroke-dasharray="5 7"/><circle cx="18" cy="115" r="6" fill="currentColor"/><circle cx="207" cy="76" r="6" fill="currentColor"/><path d="m288 27 21 9-23 6 6-7z" fill="currentColor"/></svg>
-                <span>Leave a little room for discovery.</span>
+            <div class="destination-map planning-postcard" data-destination-map<?= $step === 'details' ? ' data-for="destination"' : '' ?> data-destination="<?= plan_escape($values['destination']) ?>">
+                <div class="destination-map-canvas" role="region" aria-label="Map of your destination"></div>
+                <div class="destination-map-fallback" aria-hidden="true">
+                    <svg viewBox="0 0 320 145" fill="none"><path d="M18 115C70 115 37 36 104 39S177 157 207 76 264 20 299 36" stroke="currentColor" stroke-width="2" stroke-dasharray="5 7"/><circle cx="18" cy="115" r="6" fill="currentColor"/><circle cx="207" cy="76" r="6" fill="currentColor"/><path d="m288 27 21 9-23 6 6-7z" fill="currentColor"/></svg>
+                </div>
+                <p class="destination-map-caption" aria-live="polite">Leave a little room for discovery.</p>
             </div>
         </aside>
         <section class="planning-panel" aria-labelledby="planning-heading">
@@ -250,9 +257,11 @@ $dayCount = $values['start_date'] && $values['end_date'] && !validate_trip_dates
                     <input id="destination" name="destination"<?= plan_field_attrs($values['kind'], 'Destination', 'destination_hint') ?> minlength="<?= TRIP_TEXT_MIN_LENGTH ?>" maxlength="<?= TRIP_TEXT_MAX_LENGTH ?>" required data-hint="<?= TRIP_TEXT_MIN_LENGTH ?>–<?= TRIP_TEXT_MAX_LENGTH ?> characters." value="<?= plan_escape($values['destination']) ?>">
                     <label for="name"><?= plan_word_live($values['kind'], 'name_label') ?></label>
                     <input id="name" name="name"<?= plan_field_attrs($values['kind'], 'Name', 'name_placeholder') ?> minlength="<?= TRIP_TEXT_MIN_LENGTH ?>" maxlength="<?= TRIP_TEXT_MAX_LENGTH ?>" required data-hint="<?= TRIP_TEXT_MIN_LENGTH ?>–<?= TRIP_TEXT_MAX_LENGTH ?> characters." value="<?= plan_escape($values['name']) ?>">
-                    <div class="form-row">
+                    <div class="date-range" data-range-summary>
                         <div><label for="start_date"><?= plan_word_live($values['kind'], 'Start') ?></label><input type="date" id="start_date" name="start_date" required min="<?= TRIP_DATE_MIN ?>" max="<?= TRIP_DATE_MAX ?>"<?= plan_field_attrs($values['kind'], 'Start_label') ?> value="<?= plan_escape($values['start_date']) ?>"></div>
+                        <span class="date-range-arrow" aria-hidden="true">→</span>
                         <div><label for="end_date"><?= plan_word_live($values['kind'], 'End') ?></label><input type="date" id="end_date" name="end_date" required min="<?= TRIP_DATE_MIN ?>" max="<?= TRIP_DATE_MAX ?>" data-after="start_date" data-max-days="<?= TRIP_MAX_DAYS ?>"<?= plan_field_attrs($values['kind'], 'End_label') ?> value="<?= plan_escape($values['end_date']) ?>"></div>
+                        <p class="date-range-summary" aria-live="polite"></p>
                     </div>
                     <div class="form-row">
                         <div><label for="budget_currency">Currency</label><select id="budget_currency" name="budget_currency"><?php foreach (TRIP_ALLOWED_CURRENCIES as $code): ?><option <?= $values['budget_currency'] === $code ? 'selected' : '' ?>><?= $code ?></option><?php endforeach; ?></select></div>
@@ -264,12 +273,12 @@ $dayCount = $values['start_date'] && $values['end_date'] && !validate_trip_dates
                     <div class="planning-divider"></div>
                     <h3>A plan that feels like you</h3>
                     <label for="interests">What would you love to do?</label>
-                    <input id="interests" name="interests" maxlength="120" data-label="Interests" data-hint="Optional. Up to 120 characters." <?= plan_field_attrs($values['kind'], null, 'interests_hint') ?> value="<?= plan_escape($values['interests']) ?>">
+                    <input id="interests" name="interests" maxlength="120" data-label="Interests" data-hint="Up to 120 characters."<?= plan_field_attrs($values['kind'], null, 'interests_hint') ?> value="<?= plan_escape($values['interests']) ?>">
                     <label for="travelers"><?= plan_word_live($values['kind'], 'people_question') ?></label>
                     <input type="number" id="travelers" name="travelers" required min="1" max="50" inputmode="numeric" pattern="[1-9][0-9]?" data-pattern-message="Enter a number from 1 to 50." <?= plan_field_attrs($values['kind'], 'people_label') ?> data-hint="Used to check whether the budget is realistic for your group." value="<?= plan_escape($values['travelers']) ?>">
                     <?= render_pace_options($values['pace'], 'Your pace') ?>
-                    <details class="planning-extra"><summary>Notes and status</summary>
-                        <label for="notes">Notes <span>(optional)</span></label><textarea id="notes" name="notes" rows="3" maxlength="5000" data-label="Notes"><?= plan_escape($values['notes']) ?></textarea>
+                    <details class="planning-extra"><summary>Purpose, notes and status</summary>
+                        <label for="notes">Purpose and notes</label><textarea id="notes" name="notes" rows="3" maxlength="5000" data-label="Purpose and notes" data-hint="What is this plan for? Shown on the plan page." placeholder="e.g. Celebrating Ana's 30th with the college barkada"><?= plan_escape($values['notes']) ?></textarea>
                         <label for="status">Status</label><select id="status" name="status"><?php foreach (['planning', 'confirmed', 'completed', 'cancelled'] as $status): ?><option value="<?= $status ?>" <?= $values['status'] === $status ? 'selected' : '' ?>><?= ucfirst($status) ?></option><?php endforeach; ?></select>
                     </details>
                     <button class="planning-primary" name="action" value="recommend"><?= plan_word_live($values['kind'], 'ideas') ?> <span aria-hidden="true">↗</span></button>
@@ -290,8 +299,8 @@ $dayCount = $values['start_date'] && $values['end_date'] && !validate_trip_dates
                     <?php if (!$ideas): ?><div class="planning-empty"><h3>A little space for your own discoveries.</h3><p>Create your <?= plan_word($values['kind'], 'noun') ?> now and add activities from the planner whenever you’re ready.</p></div><?php endif; ?>
                     <?php foreach ($ideas as $index => $idea): ?>
                         <article class="planning-idea">
-                            <div class="planning-idea-top"><span class="eyebrow">AI activity idea <?= $index + 1 ?></span><label><input type="checkbox" name="ideas[<?= $index ?>][selected]" value="1" <?= !empty($idea['selected']) ? 'checked' : '' ?>> Include in my <?= plan_word($values['kind'], 'itinerary') ?></label></div>
-                            <?= render_idea_details($idea + ['time' => '', 'end_time' => '', 'cost' => '0'], $values['budget_currency']) ?>
+                            <div class="planning-idea-top"><span class="eyebrow">AI activity idea <?= $index + 1 ?></span><label class="include-toggle"><input type="checkbox" name="ideas[<?= $index ?>][selected]" value="1" <?= !empty($idea['selected']) ? 'checked' : '' ?>><span class="include-off">Include in my <?= plan_word($values['kind'], 'itinerary') ?></span><span class="include-on">Included in my <?= plan_word($values['kind'], 'itinerary') ?></span></label></div>
+                            <?= render_idea_details($idea + ['time' => '', 'end_time' => '', 'cost' => '0'], $values['budget_currency'], $values['destination']) ?>
                             <?= render_idea_day_select('idea-date-' . $index, 'ideas[' . $index . '][date]', $values, $idea['date']) ?>
                         </article>
                     <?php endforeach; ?>
@@ -304,5 +313,8 @@ $dayCount = $values['start_date'] && $values['end_date'] && !validate_trip_dates
         </section>
     </div>
 </main>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+    <script src="/assets/js/destination-map.js" defer></script>
 </body>
 </html>

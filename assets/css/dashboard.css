@@ -32,7 +32,7 @@
 .customer-welcome h1 { margin: 0; font-size: clamp(2.2rem, 5vw, 3.7rem); line-height: .98; }
 .customer-welcome > div > p:last-child { max-width: 580px; margin: .8rem 0 0; color: var(--ink-muted); }
 .travel-overview { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(285px, .8fr); gap: 1rem; }
-.featured-trip { position: relative; min-height: 350px; border-radius: 20px; overflow: hidden; background: var(--ink); color: #fff; box-shadow: var(--shadow); }
+.featured-trip { position: relative; min-height: 350px; border-radius: 20px; overflow: hidden; background: var(--hero); color: #fff; box-shadow: var(--shadow); }
 .featured-trip::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 75% 22%, rgba(189,77,40,.42), transparent 18rem), linear-gradient(135deg, #11273c 0%, #183d50 58%, #24745b 140%); }
 .featured-trip::after { content: ''; position: absolute; right: -5rem; top: -8rem; width: 23rem; height: 23rem; border: 1px solid rgba(255,255,255,.18); border-radius: 50%; box-shadow: 0 0 0 3.5rem rgba(255,255,255,.025), 0 0 0 7rem rgba(255,255,255,.018); }
 .featured-trip-content { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; min-height: 350px; padding: clamp(1.6rem, 4vw, 2.7rem); }
@@ -53,7 +53,7 @@
 .countdown-card small, .countdown-card p { color: var(--ink-muted); font-size: .78rem; }
 .countdown-card p { margin: 0; }
 .customer-home .trip-stats { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: 0; }
-.customer-home .trip-stat { min-height: 92px; padding: 1rem; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,254,251,.82); box-shadow: var(--shadow-sm); }
+.customer-home .trip-stat { min-height: 92px; padding: 1rem; border: 1px solid var(--line); border-radius: 14px; background: rgba(var(--surface-rgb), .82); box-shadow: var(--shadow-sm); }
 .customer-home .trip-stat strong { display: block; margin-bottom: .7rem; color: var(--ink); font-family: 'Fraunces', serif; font-size: 1.65rem; line-height: 1; }
 .customer-home .trip-stat span { color: var(--ink-muted); font-size: .72rem; }
 .journeys-section { margin-top: 2.3rem; }
@@ -86,7 +86,7 @@
 .trip-card-dates dt { color: var(--ink-muted); font-family: 'DM Mono', monospace; font-size: .56rem; letter-spacing: .07em; text-transform: uppercase; }
 .trip-card-dates dd { margin: .18rem 0 0; font-size: .72rem; font-weight: 700; }
 .trip-card-arrow { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; margin-right: .35rem; border: 1px solid var(--line); border-radius: 50%; color: var(--stamp-dark); }
-.quick-actions { padding: 1.35rem; border: 1px solid var(--ink); border-radius: 16px; background: var(--ink); color: #fff; box-shadow: var(--shadow-sm); }
+.quick-actions { padding: 1.35rem; border: 1px solid var(--hero); border-radius: 16px; background: var(--hero); color: #fff; box-shadow: var(--shadow-sm); }
 .quick-actions h3 { margin: 0; color: #fff; font-size: 1.3rem; }
 .quick-actions > p { margin: .35rem 0 1rem; color: rgba(255,255,255,.58); font-size: .75rem; }
 .quick-actions a, .quick-actions button { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: .5rem; padding: .72rem .75rem; border: 1px solid rgba(255,255,255,.14); border-radius: 9px; background: transparent; color: #fff; font: inherit; font-size: .75rem; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }

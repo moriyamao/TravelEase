@@ -44,6 +44,8 @@ $packKind = plan_kind_of($pdo, $tripId);
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/pages.css">
     <link rel="stylesheet" href="/assets/css/extras.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body>
     <?php $navCurrent = null; require __DIR__ . '/../../includes/partials/app_header.php'; ?>

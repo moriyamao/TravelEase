@@ -166,7 +166,7 @@ const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   ok(feas.includes('may not be realistic') && feas.includes('2 travelers, 3 days') && feas.includes('Suggested trip length'), 'AI realism check: not realistic for 2 travelers on 500, with a suggested length');
   ok(feas.includes('left out because it would go over your budget'), 'AI ideas over the budget are left out');
   ok(await ana.locator('.planning-idea input:not([type=checkbox]), .planning-idea textarea').count() === 0 && await ana.locator('.planning-idea select').count() === 3, 'AI ideas are read-only except a day picker');
-  ok((await ana.locator('.planning-idea').first().innerText()).includes('05:30') && (await ana.locator('.planning-idea').nth(1).innerText()).includes('PHP 60.00'), 'AI ideas show a suggested time and cost');
+  ok((await ana.locator('.planning-idea').first().innerText()).includes('05:30') && (await ana.locator('.planning-idea').nth(1).innerText()).includes('₱48.00 – ₱72.00'), 'AI ideas show a suggested time and a cost range');
   await ana.locator('.planning-idea input[type=checkbox]').nth(1).check();
   await ana.locator('.planning-idea select').nth(1).selectOption(day(11));
   await ana.click('button[value=create]'); await ana.waitForLoadState();

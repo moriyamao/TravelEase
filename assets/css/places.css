@@ -1,6 +1,6 @@
 /* Trip places & map page (FR-21 / FR-27) */
 .places-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.2rem; margin: 1rem 0 1.4rem; }
-.places-map-card, .places-search-card, .places-list-card { padding: clamp(1.1rem, 2.5vw, 1.6rem); border: 1px solid var(--line); border-radius: 14px; background: rgba(255,254,251,.62); }
+.places-map-card, .places-search-card, .places-list-card { padding: clamp(1.1rem, 2.5vw, 1.6rem); border: 1px solid var(--line); border-radius: 14px; background: rgba(var(--surface-rgb), .62); }
 .places-list-card { margin-top: 1.2rem; }
 .places-map { height: 380px; border: 1px solid var(--line-dark); border-radius: 10px; background: var(--paper-white); }
 .places-map-fallback { display: flex; align-items: center; justify-content: center; height: auto; min-height: 6rem; padding: 1rem; color: var(--ink-muted); }

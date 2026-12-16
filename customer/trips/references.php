@@ -61,6 +61,7 @@ $field = fn(string $key) => $editing[$key] ?? '';
 $renderFields = function () use ($e, $field, $editing): void {
     $p = $editing ? 'edit' : 'new';
     ?>
+    <p class="form-legend"><span class="required-mark" aria-hidden="true">*</span> Required field. Everything else can be left blank.</p>
     <div class="reference-form-grid">
         <div class="reference-wide">
             <label for="<?= $p ?>-title">Title</label>
@@ -82,23 +83,23 @@ $renderFields = function () use ($e, $field, $editing): void {
             </select>
         </div>
         <div>
-            <label for="<?= $p ?>-provider">Provider (optional)</label>
+            <label for="<?= $p ?>-provider">Provider</label>
             <input id="<?= $p ?>-provider" name="provider" maxlength="100" value="<?= $e($field('provider')) ?>" placeholder="Airline, hotel, operator">
         </div>
         <div>
-            <label for="<?= $p ?>-code">Confirmation code (optional)</label>
+            <label for="<?= $p ?>-code">Confirmation code</label>
             <input id="<?= $p ?>-code" name="confirmation_code" maxlength="150" autocomplete="off" value="<?= $e($field('confirmation_code')) ?>">
         </div>
         <div>
-            <label for="<?= $p ?>-start">Start date (optional)</label>
+            <label for="<?= $p ?>-start">Start date</label>
             <input id="<?= $p ?>-start" name="start_date" type="date" data-label="Start date" value="<?= $e($field('start_date')) ?>">
         </div>
         <div>
-            <label for="<?= $p ?>-end">End date (optional)</label>
+            <label for="<?= $p ?>-end">End date</label>
             <input id="<?= $p ?>-end" name="end_date" type="date" data-after="<?= $p ?>-start" data-label="End date" value="<?= $e($field('end_date')) ?>">
         </div>
         <div class="reference-wide">
-            <label for="<?= $p ?>-url">Booking link (optional, https only)</label>
+            <label for="<?= $p ?>-url">Booking link (https only)</label>
             <input id="<?= $p ?>-url" name="reference_url" type="url" maxlength="2048" pattern="https://.+" data-label="Booking link" data-pattern-message="Booking links must start with https://." value="<?= $e($field('reference_url')) ?>" placeholder="https://">
         </div>
         <div class="reference-wide">
@@ -126,6 +127,8 @@ $renderFields = function () use ($e, $field, $editing): void {
     <link rel="stylesheet" href="/assets/css/references.css">
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/pages.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body>
     <?php $navCurrent = null; require __DIR__ . '/../../includes/partials/app_header.php'; ?>

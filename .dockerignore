@@ -10,3 +10,5 @@ Dockerfile
 .claude
 .codex
 tests/
+start-local.bat
+LOCAL_RUN.md

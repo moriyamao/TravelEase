@@ -38,6 +38,8 @@ funnel_count_view('demo_view');   // a daily counter only; no cookie or personal
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/landing.css">
     <link rel="stylesheet" href="/assets/css/extras.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body class="landing demo-page">
     <a class="skip-link" href="#main-content">Skip to content</a>

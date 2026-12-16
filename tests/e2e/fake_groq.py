@@ -25,7 +25,7 @@ class H(http.server.BaseHTTPRequestHandler):
                                 'minimum_budget': 1000 * d['days'] * people},
                 'ideas': [
                     {'title': 'Sunrise at the boardwalk', 'location': 'Cloud 9, General Luna', 'item_date': s, 'start_time': '05:30', 'end_time': '07:00', 'estimated_cost': 0, 'notes': 'Free and quiet at dawn.'},
-                    {'title': 'Lagoon paddle', 'location': 'Sugba Lagoon', 'item_date': s, 'start_time': '09:00', 'end_time': '12:00', 'estimated_cost': 60, 'notes': 'Calm turquoise water.'},
+                    {'title': 'Lagoon paddle', 'location': 'Sugba Lagoon', 'item_date': s, 'start_time': '09:00', 'end_time': '12:00', 'estimated_cost': 60, 'notes': 'Calm turquoise water.', 'about': 'A hidden saltwater lagoon reached by boat, ringed by mangroves and limestone. Most visits take about three hours.', 'tip': 'Go early before the tour boats arrive.'},
                     {'title': 'Private island charter', 'location': 'Naked Island', 'item_date': s, 'start_time': '13:00', 'end_time': '17:00', 'estimated_cost': 999999, 'notes': 'Far over any small budget.'},
                     {'title': 'Rock pools', 'location': 'Magpupungko', 'item_date': s, 'start_time': '14:00', 'end_time': '15:30', 'estimated_cost': 40, 'notes': 'Best at low tide.'},
                 ]})

@@ -108,6 +108,8 @@ $fmtDate = fn($ts) => $h(date('F j, Y', strtotime($ts . ' UTC')));
     <link rel="stylesheet" href="/assets/css/information.css">
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/pages.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body>
     <?php if ($signedIn): ?>
@@ -120,30 +122,34 @@ $fmtDate = fn($ts) => $h(date('F j, Y', strtotime($ts . ' UTC')));
                 <a href="/auth/login.php">Sign in</a>
             </header>
         <?php endif; ?>
-        <div class="page-head">
-            <p class="eyebrow">Community</p>
-            <h1 class="page-title">Ratings &amp; updates</h1>
-            <p class="section-lead">What travelers think of TravelEase, and what is new on the site.</p>
-        </div>
+        <section class="fb-hero" aria-labelledby="fb-title">
+            <div class="fb-hero-copy">
+                <p class="eyebrow">Community</p>
+                <h1 class="page-title" id="fb-title">Ratings &amp; updates</h1>
+                <p class="section-lead">What travelers think of TravelEase, and what is new on the site. Your rating helps other travelers and tells the team what to improve.</p>
+                <p class="fb-hero-links"><a href="#rate" class="btn-primary btn-sm"><?= $role === 'customer' ? ($mine ? 'Edit my rating' : 'Rate TravelEase') : 'How to rate' ?></a> <a href="#updates" class="btn-secondary btn-sm">See what&rsquo;s new</a></p>
+            </div>
+            <div class="fb-hero-score rating-summary" id="rating-overview" aria-labelledby="rating-heading">
+                <h2 id="rating-heading" class="sr-only">Overall rating</h2>
+            <?php if ($summary['count'] > 0): ?>
+                    <p class="rating-big"><strong><?= $h(number_format($summary['average'], 1)) ?></strong> <?= star_text($summary['average']) ?>
+                        <span class="muted"><?= (int) $summary['count'] ?> rating<?= $summary['count'] === 1 ? '' : 's' ?></span></p>
+                    <ul class="rating-bars">
+                        <?php foreach ($summary['stars'] as $stars => $n): ?>
+                            <li><span><?= $stars ?> star<?= $stars === 1 ? '' : 's' ?></span><span class="rating-bar"><span style="width: <?= $summary['count'] ? round($n / $summary['count'] * 100) : 0 ?>%"></span></span><span><?= (int) $n ?></span></li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php else: ?>
+                    <p class="empty-state">No ratings yet. Be the first to rate TravelEase.</p>
+                <?php endif; ?>
+            </div>
+        </section>
         <?php if ($notice): ?><p class="notice notice-success" role="status"><?= $h($notice) ?></p><?php endif; ?>
         <?php if ($error): ?><p class="notice notice-error" role="alert"><?= $h($error) ?></p><?php endif; ?>
 
-        <section class="form-card rating-summary" aria-labelledby="rating-heading">
-            <h2 id="rating-heading">Overall rating</h2>
-            <?php if ($summary['count'] > 0): ?>
-                <p class="rating-big"><strong><?= $h(number_format($summary['average'], 1)) ?></strong> <?= star_text($summary['average']) ?>
-                    <span class="muted"><?= (int) $summary['count'] ?> rating<?= $summary['count'] === 1 ? '' : 's' ?></span></p>
-                <ul class="rating-bars">
-                    <?php foreach ($summary['stars'] as $stars => $n): ?>
-                        <li><span><?= $stars ?> star<?= $stars === 1 ? '' : 's' ?></span><span class="rating-bar"><span style="width: <?= $summary['count'] ? round($n / $summary['count'] * 100) : 0 ?>%"></span></span><span><?= (int) $n ?></span></li>
-                    <?php endforeach; ?>
-                </ul>
-            <?php else: ?>
-                <p class="empty-state">No ratings yet. Be the first to rate TravelEase.</p>
-            <?php endif; ?>
-        </section>
-
-        <section class="form-card" id="rate" aria-labelledby="rate-heading">
+        <div class="fb-layout">
+            <div class="fb-main">
+        <section class="form-card fb-card fb-rate" id="rate" aria-labelledby="rate-heading">
             <h2 id="rate-heading"><?= $mine ? 'Your rating' : 'Rate TravelEase' ?></h2>
             <?php if ($role === 'customer'): ?>
                 <?php if ($mine && $mine['hidden_at'] !== null): ?><p class="notice notice-warning">An administrator hid your review from the public list. You can still edit it.</p><?php endif; ?>
@@ -157,7 +163,8 @@ $fmtDate = fn($ts) => $h(date('F j, Y', strtotime($ts . ' UTC')));
                             <label for="rating-<?= $s ?>" title="<?= $s ?> star<?= $s === 1 ? '' : 's' ?>"><span aria-hidden="true">★</span><span class="sr-only"><?= $s ?> star<?= $s === 1 ? '' : 's' ?></span></label>
                         <?php endfor; ?>
                     </fieldset>
-                    <label for="comment">Comment <span>(optional)</span></label>
+                    <p class="star-caption" aria-hidden="true"></p>
+                    <label for="comment">Comment</label>
                     <textarea id="comment" name="comment" rows="3" maxlength="<?= REVIEW_COMMENT_MAX ?>" data-label="Comment" data-hint="Up to <?= REVIEW_COMMENT_MAX ?> characters. Shown with your first name and last initial."><?= $h($mine['comment'] ?? '') ?></textarea>
                     <button type="submit" class="btn-primary"><?= $mine ? 'Update my rating' : 'Submit rating' ?></button>
                 </form>
@@ -173,8 +180,7 @@ $fmtDate = fn($ts) => $h(date('F j, Y', strtotime($ts . ' UTC')));
                 <p class="muted">Ratings come from travelers (customer accounts).</p>
             <?php endif; ?>
         </section>
-
-        <section class="form-card" id="reviews" aria-labelledby="reviews-heading">
+        <section class="form-card fb-card" id="reviews" aria-labelledby="reviews-heading">
             <h2 id="reviews-heading">Recent reviews</h2>
             <?php if (!$reviews): ?>
                 <p class="empty-state">No reviews yet.</p>
@@ -182,7 +188,7 @@ $fmtDate = fn($ts) => $h(date('F j, Y', strtotime($ts . ' UTC')));
                 <ul class="review-list">
                     <?php foreach ($reviews as $r): ?>
                         <li class="review<?= $r['hidden_at'] !== null ? ' is-hidden' : '' ?>">
-                            <p class="review-head"><?= star_text((float) $r['rating']) ?> <strong><?= $h($r['display_name']) ?></strong> <span class="muted"><?= $fmtDate($r['updated_at']) ?></span>
+                            <p class="review-head"><span class="review-avatar" aria-hidden="true"><?= $h(mb_strtoupper(mb_substr($r['display_name'], 0, 1))) ?></span><span class="review-who"><strong><?= $h($r['display_name']) ?></strong> <span class="muted"><?= $fmtDate($r['updated_at']) ?></span></span> <?= star_text((float) $r['rating']) ?>
                                 <?= $r['hidden_at'] !== null ? '<span class="audit-denied">Hidden</span>' : '' ?></p>
                             <?php if ($r['comment'] !== null): ?><p class="review-body"><?= nl2br($h($r['comment'])) ?></p><?php endif; ?>
                             <?php if ($role === 'admin'): ?>
@@ -194,8 +200,9 @@ $fmtDate = fn($ts) => $h(date('F j, Y', strtotime($ts . ' UTC')));
                 </ul>
             <?php endif; ?>
         </section>
-
-        <section class="form-card" id="updates" aria-labelledby="updates-heading">
+            </div>
+            <aside class="fb-side">
+        <section class="form-card fb-card fb-updates" id="updates" aria-labelledby="updates-heading">
             <h2 id="updates-heading">News &amp; updates</h2>
             <?php if ($role === 'admin'): ?>
                 <form method="post" action="/public/feedback.php" novalidate data-live-validate class="update-form">
@@ -224,6 +231,8 @@ $fmtDate = fn($ts) => $h(date('F j, Y', strtotime($ts . ' UTC')));
                 </ul>
             <?php endif; ?>
         </section>
+            </aside>
+        </div>
     </main>
     <script src="/assets/js/form-validation.js" defer></script>
 </body>

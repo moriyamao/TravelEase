@@ -9,6 +9,7 @@
  * purchase is not counted twice.
  */
 require_once __DIR__ . '/../../includes/session.php';
+require_once __DIR__ . '/../../includes/money_format.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/csrf.php';
@@ -90,7 +91,7 @@ unset($_SESSION['expense_notice'][$tripId], $_SESSION['expense_error'][$tripId])
 
 $e = fn($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $money = fn(string $currency, int $minor) => $currency . ' ' . number_format($minor / 100, 2);
-$categoryLabel = fn($c) => ITINERARY_CATEGORIES[$c ?? ''] ?? 'Uncategorized';
+$categoryLabel = fn($c) => ITINERARY_CATEGORIES[$c ?? ''] ?? ITINERARY_NO_CATEGORY;
 $safeReceipt = fn($url) => is_string($url) && preg_match('#^https://[^\s]+$#i', $url) ? $url : null;
 ?>
 <!DOCTYPE html>
@@ -106,6 +107,8 @@ $safeReceipt = fn($url) => is_string($url) && preg_match('#^https://[^\s]+$#i', 
     <link rel="stylesheet" href="/assets/css/expenses.css">
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/pages.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body>
     <?php $navCurrent = null; require __DIR__ . '/../../includes/partials/app_header.php'; ?>
@@ -232,23 +235,32 @@ $safeReceipt = fn($url) => is_string($url) && preg_match('#^https://[^\s]+$#i', 
                     </div>
                 </div>
 
-                <fieldset class="expense-split">
-                    <legend>Split</legend>
-                    <label class="inline-choice"><input type="radio" name="split_mode" value="equal" checked> Equally among the selected travelers</label>
-                    <label class="inline-choice"><input type="radio" name="split_mode" value="custom"> Custom amounts (must add up to the total)</label>
+                <fieldset class="expense-split" data-split-preview data-currency="<?= $e($trip['budget_currency']) ?>">
+                    <legend>Who shares this cost?</legend>
+                    <ol class="split-howto">
+                        <li><strong>Enter the amount and who paid.</strong> That person paid the whole bill.</li>
+                        <li><strong>Tick everyone who should share it</strong>, the payer included if they share too.</li>
+                        <li><strong>TravelEase works out who owes the payer.</strong> The <em>Balances</em> box shows the totals. When someone pays the payer back (cash, GCash, bank), press <em>Mark settled</em> in the ledger.</li>
+                    </ol>
+                    <div class="split-modes">
+                        <label class="split-mode"><input type="radio" name="split_mode" value="equal" checked><span><strong>Split equally</strong><small>Everyone ticked pays the same share. Example: <?= $e(money_symbol(1500, $trip['budget_currency'])) ?> for 3 people is <?= $e(money_symbol(500, $trip['budget_currency'])) ?> each.</small></span></label>
+                        <label class="split-mode"><input type="radio" name="split_mode" value="custom"><span><strong>Custom amounts</strong><small>Type each person's share, for example when someone ordered more. The shares must add up to the total.</small></span></label>
+                    </div>
                     <ul class="split-list">
                         <?php foreach ($travelers as $tid => $tname): ?>
                             <li>
                                 <label class="inline-choice"><input type="checkbox" name="travelers[]" value="<?= (int) $tid ?>" checked> <?= $e($tname) ?></label>
+                                <span class="split-each" aria-live="polite"></span>
                                 <label class="visually-hidden" for="share-<?= (int) $tid ?>">Custom share for <?= $e($tname) ?></label>
-                                <input id="share-<?= (int) $tid ?>" class="split-share" name="shares[<?= (int) $tid ?>]" inputmode="decimal" pattern="\d{1,8}(\.\d{1,2})?" placeholder="Custom only" data-label="Custom share" data-pattern-message="Custom shares must be numbers with up to 2 decimal places.">
+                                <input id="share-<?= (int) $tid ?>" class="split-share" name="shares[<?= (int) $tid ?>]" inputmode="decimal" pattern="\d{1,8}(\.\d{1,2})?" placeholder="0.00" data-label="Custom share" data-pattern-message="Custom shares must be numbers with up to 2 decimal places.">
                             </li>
                         <?php endforeach; ?>
                     </ul>
-                    <p class="expense-note">Custom amounts are used only with a custom split. In an equal split, any leftover cent goes to one traveler at a time, so the shares always add up to the total.</p>
+                    <p class="split-summary" aria-live="polite"></p>
+                    <p class="expense-note">In an equal split, a leftover centavo goes to one traveler at a time, so the shares always add up to the total. TravelEase never moves money; it only keeps track.</p>
                 </fieldset>
 
-                <label for="expense-receipt">Receipt link (optional, https only)</label>
+                <label for="expense-receipt">Receipt link (https only)</label>
                 <input id="expense-receipt" name="receipt_url" type="url" maxlength="2048" pattern="https://.+" placeholder="https://" data-label="Receipt link" data-pattern-message="Receipt links must start with https://.">
                 <p class="expense-note">Paste a link to a receipt stored elsewhere. Files are not uploaded.</p>
 
@@ -327,5 +339,6 @@ $safeReceipt = fn($url) => is_string($url) && preg_match('#^https://[^\s]+$#i', 
         </section>
     </main>
 <script src="/assets/js/form-validation.js" defer></script>
+<script src="/assets/js/expense-split.js" defer></script>
 </body>
 </html>

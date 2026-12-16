@@ -44,6 +44,9 @@ const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   await ana.fill('#destination', 'Casa Verde Events Hall, Quezon City');
   await ana.fill('#name', 'Mia 30th birthday');
   await ana.fill('#start_date', day(10)); await ana.fill('#end_date', day(10));
+  ok((await text(ana, '.date-range-summary')).includes('1 day')
+    && await ana.locator('[data-destination-map][data-for="destination"]').count() === 1,
+    'event form keeps the date-range summary and destination map');
   await ana.fill('#budget_amount', '60000'); await ana.fill('#travelers', '40');
   await ana.click('button[value=recommend]'); await ana.waitForLoadState();
   const review = await text(ana);
@@ -51,6 +54,8 @@ const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   ok(review.includes('40 guests') && review.includes('Suggested event length'), 'realism check speaks of guests and event length');
   ok(await ana.locator('button[value=create]').innerText() === 'Create my event →' || (await ana.locator('button[value=create]').innerText()).startsWith('Create my event'), 'review step button says Create my event');
   await ana.locator('input[name="ideas[0][selected]"]').check();
+  ok(await ana.locator('.include-toggle').first().getByText('Included in my schedule', { exact: true }).isVisible(),
+    'event ideas use the consultation toggle with schedule wording');
   await ana.click('button[value=create]'); await ana.waitForLoadState();
   const eventId = sql("SELECT id FROM trips WHERE name='Mia 30th birthday'");
   ok(sql(`SELECT kind FROM trips WHERE id=${eventId}`) === 'event' && sql(`SELECT COUNT(*) FROM itinerary_items WHERE trip_id=${eventId}`) === '1', 'event saved with kind=event and the chosen programme item');

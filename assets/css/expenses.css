@@ -1,6 +1,6 @@
 /* Trip expenses page (FR-22 / FR-23) */
 .expense-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2rem; margin: 1rem 0 1.2rem; }
-.expense-card { padding: clamp(1.1rem, 2.5vw, 1.6rem); border: 1px solid var(--line); border-radius: 14px; background: rgba(255,254,251,.62); overflow-wrap: anywhere; }
+.expense-card { padding: clamp(1.1rem, 2.5vw, 1.6rem); border: 1px solid var(--line); border-radius: 14px; background: rgba(var(--surface-rgb), .62); overflow-wrap: anywhere; }
 .expense-card + .expense-card, .expense-add { margin-top: 1.2rem; }
 .expense-layout .expense-card { margin-top: 0; }
 .expense-currency, .expense-subhead { margin: 1rem 0 .4rem; font-size: .9rem; }
@@ -38,3 +38,49 @@
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 820px) { .expense-layout, .expense-form-grid { grid-template-columns: 1fr; } .split-share { width: 100%; } .share-list li { grid-template-columns: minmax(0, 1fr) auto; } .share-list li > :nth-child(3) { grid-column: 1; } }
 .expense-table tfoot th, .expense-table tfoot td { border-top: 1px solid var(--line-dark); border-bottom: 0; font-weight: 700; }
+
+/* ---- Alignment and split explanation (B11, B20) ---- */
+.expense-card > h2:first-child { margin-top: 0; }
+.expense-layout { align-items: start; }
+.expense-totals { gap: 0; }
+.expense-totals dt, .expense-totals dd { padding: .35rem .4rem; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.expense-totals .expense-total-label, .expense-totals .expense-total-value { border-top: 1px solid var(--line-dark); border-bottom: 0; }
+.expense-subhead { margin: 1.1rem 0 .3rem; padding: 0 .4rem; color: var(--ink-muted); font-family: var(--mono, monospace); font-size: .72rem; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; }
+.expense-card > h2 + .expense-subhead { margin-top: .6rem; }
+.expense-table th, .expense-table td { padding: .35rem .4rem; }
+.expense-table thead th { color: var(--ink-muted); font-size: .78rem; font-weight: 600; }
+.expense-form-grid > div { display: flex; flex-direction: column; }
+.expense-form-grid label { margin-top: 0; }
+.expense-split { margin: 1.2rem 0; padding: 1rem 1.1rem 1.1rem; border-radius: 12px; background: rgba(var(--surface-rgb), .5); }
+.expense-split legend { padding: 0 .35rem; font-weight: 700; }
+.split-howto { margin: .2rem 0 .9rem; padding-left: 1.2rem; color: var(--ink-soft); font-size: .85rem; }
+.split-howto li + li { margin-top: .25rem; }
+.split-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-bottom: .8rem; }
+.split-mode { display: flex !important; align-items: flex-start; gap: .55rem; margin: 0 !important; padding: .7rem .8rem; border: 1px solid var(--line-dark); border-radius: 10px; font-weight: 400 !important; cursor: pointer; transition: border-color .15s, background .15s; }
+.split-mode input { margin-top: .15rem; }
+.split-mode strong { display: block; font-size: .9rem; }
+.split-mode small { display: block; margin-top: .15rem; color: var(--ink-muted); font-size: .78rem; line-height: 1.45; }
+.split-mode:has(input:checked) { border-color: var(--stamp); background: var(--tint-stamp); }
+.split-list { border-top: 1px solid var(--line); }
+.split-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto 9.5rem; align-items: center; gap: .2rem 1rem; padding: .45rem 0; border-bottom: 1px solid var(--line); }
+.split-list li > .field-feedback { grid-column: 3; margin: 0; }
+.split-list li.is-off .inline-choice { color: var(--ink-muted); }
+.split-each { color: var(--route-dark, #1c5c48); font-family: var(--mono, monospace); font-size: .85rem; text-align: right; }
+.split-share { width: 100% !important; min-height: 38px !important; text-align: right; }
+.expense-split:not(.is-custom) .split-share { visibility: hidden; }
+.expense-split.is-custom .split-each { display: none; }
+.expense-split.is-custom .split-list li { grid-template-columns: minmax(0, 1fr) 9.5rem; }
+.expense-split.is-custom .split-list li > .field-feedback { grid-column: 2; }
+.split-summary { margin: .7rem 0 0; padding: .55rem .75rem; border-radius: 8px; background: var(--paper-deep); font-size: .85rem; }
+.split-summary:empty { display: none; }
+.split-summary.is-ok { background: var(--tint-success); color: var(--route-dark, #1c5c48); }
+.split-summary.is-warning { background: var(--tint-warning); color: var(--on-warning); }
+.expense-item > .inline-form, .expense-item > .expense-note { display: block; margin-top: .55rem; }
+.link-button.link-danger { padding: 0; border: 0; background: none; color: var(--caution); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.share-list li { align-items: center; }
+@media (max-width: 820px) { .split-modes { grid-template-columns: 1fr; } .split-list li { grid-template-columns: minmax(0, 1fr) auto; } .split-list li > .split-share, .split-list li > .field-feedback { grid-column: 1 / -1; } .expense-split:not(.is-custom) .split-share { display: none; } }
+.legacy-page .expense-item .link-danger { padding: 0; min-height: 32px; }
+.expense-split:not(.is-custom) .split-share, .expense-split:not(.is-custom) .split-list .field-feedback { display: none; }
+.split-list li { min-height: 3rem; padding: .3rem 0; }
+.split-list li > .field-feedback:empty { display: none; }
+.split-list .inline-choice { gap: .6rem; margin: 0; font-size: .92rem; }

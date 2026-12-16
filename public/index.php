@@ -41,6 +41,8 @@ $lh = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
     <link rel="stylesheet" href="/assets/css/tokens.css">
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/landing.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body class="landing">
     <a class="skip-link" href="#main-content">Skip to content</a>

@@ -8,15 +8,15 @@
  * activity, so an open tab that polls cannot keep an unattended session alive.
  */
 
-// Signed-in sessions end after 30 minutes without user activity.
+// Signed-in sessions end after 5 minutes without user activity.
 require_once __DIR__ . '/../config/env.php';
 
 // Idle sign-out after this many seconds without a request. Set
 // SESSION_IDLE_SECONDS (60 to 86400) to change it, for example 120 for a
-// two-minute demo; the default is 30 minutes.
+// two-minute demo; the default is 5 minutes (consultation item 8).
 define('SESSION_IDLE_SECONDS', (static function (): int {
     $v = filter_var(getenv('SESSION_IDLE_SECONDS'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 60, 'max_range' => 86400]]);
-    return $v === false ? 1800 : $v;
+    return $v === false ? 300 : $v;
 })());
 
 if (session_status() === PHP_SESSION_NONE) {

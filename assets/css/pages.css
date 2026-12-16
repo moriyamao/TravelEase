@@ -18,8 +18,8 @@
 .legacy-page .form-card::before { content: none; }
 .legacy-page .admin-table-wrap { border-radius: var(--radius); }
 .legacy-page .admin-table th { background: var(--paper); color: var(--ink-muted); }
-.legacy-page .admin-table tbody tr:hover td { background: #fbf8f1; }
-.legacy-page .success-message { padding: .75rem 1rem; border: 1px solid #9cc8b4; border-left: 4px solid var(--route); border-radius: var(--radius-sm); background: #f2f9f5; color: var(--ink); }
+.legacy-page .admin-table tbody tr:hover td { background: var(--paper-deep); }
+.legacy-page .success-message { padding: .75rem 1rem; border: 1px solid var(--border-success); border-left: 4px solid var(--route); border-radius: var(--radius-sm); background: var(--tint-success); color: var(--ink); }
 
 /* ---- Auth pages: brand panel beside the form ---- */
 .auth-page { min-height: 100vh; margin: 0; background: var(--paper); }
@@ -35,10 +35,10 @@
 .auth-page .auth-container { align-self: start; justify-self: center; width: min(100% - 2rem, 440px); max-width: none; margin: clamp(2rem, 9vh, 5.5rem) 0 3rem; padding: clamp(1.5rem, 4vw, 2.5rem); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
 .auth-page .auth-container h1 { margin: 0 0 1.2rem; font-size: clamp(1.6rem, 3vw, 2rem); line-height: 1.1; }
 .auth-page .auth-container button[type="submit"] { width: 100%; min-height: 48px; margin-top: 1.4rem; border: 1px solid var(--stamp); border-radius: 10px; background: var(--stamp); color: #fff; font-size: 1rem; box-shadow: none; }
-.auth-page .auth-container button[type="submit"]:hover { background: var(--stamp-dark); }
+.auth-page .auth-container button[type="submit"]:hover { background: var(--stamp-hover); }
 .auth-page .auth-alt-action { margin-top: 1rem; }
 .auth-page .auth-alt-action a { display: inline-flex; align-items: center; min-height: 32px; font-weight: 600; }
-.auth-page .success-message { padding: .75rem 1rem; border: 1px solid #9cc8b4; border-left: 4px solid var(--route); border-radius: var(--radius-sm); background: #f2f9f5; }
+.auth-page .success-message { padding: .75rem 1rem; border: 1px solid var(--border-success); border-left: 4px solid var(--route); border-radius: var(--radius-sm); background: var(--tint-success); }
 
 /* ---- Public information page header ---- */
 .info-brand-mark { display: inline-flex; align-items: center; gap: .55rem; text-decoration: none; }

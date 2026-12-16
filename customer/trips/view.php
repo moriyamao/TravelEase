@@ -300,6 +300,8 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/trip.css">
     <link rel="stylesheet" href="/assets/css/extras.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body class="app-body">
     <?php require __DIR__ . '/../../includes/partials/app_header.php'; ?>
@@ -413,6 +415,16 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                         <?php endif; ?>
                     </div>
 
+                    <?php if ($items): ?>
+                        <div class="feedback-explainer" role="note">
+                            <p class="feedback-explainer-title">Decide together</p>
+                            <ul>
+                                <li><strong>👍 Recommend</strong> or <strong>👎 Don&rsquo;t recommend</strong> each activity to show the group what you want to keep. One vote per person; press it again to change it. The counts show how everyone voted.</li>
+                                <li><strong>Comments</strong> are for questions and suggestions about one activity (a different time, a cheaper option). Everyone on the trip can read them.</li>
+                                <li>Votes and comments never change the plan by themselves: the owner or an editor makes the change.<?= $canGiveFeedback ? '' : ' Your role (' . $h(strtolower($roleLabel)) . ') can read them but not add any.' ?></li>
+                            </ul>
+                        </div>
+                    <?php endif; ?>
                     <?php if (!empty($itineraryErrors)): ?>
                         <ul class="form-errors" role="alert">
                             <?php foreach ($itineraryErrors as $error): ?>
@@ -473,7 +485,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                             <div class="activity-body">
                                                 <div class="activity-head">
                                                     <h4 class="activity-title"><?= $h($item['title']) ?></h4>
-                                                    <span class="chip"><?= $h(ITINERARY_CATEGORIES[$item['category'] ?? ''] ?? 'Uncategorized') ?></span>
+                                                    <?php if (isset(ITINERARY_CATEGORIES[$item['category'] ?? ''])): ?><span class="chip"><?= $h(ITINERARY_CATEGORIES[$item['category']]) ?></span><?php endif; ?>
                                                     <?php if ($item['completed_at'] !== null): ?>
                                                         <span class="chip chip-done">Done<?= $item['completed_by_name'] !== null ? ' · by ' . $h($item['completed_by_name']) : '' ?></span>
                                                     <?php endif; ?>
@@ -481,7 +493,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                                 <?php if (!empty($item['location']) || $item['place_name'] !== null || $item['assignee_id'] !== null): ?>
                                                     <ul class="activity-facts">
                                                         <?php if (!empty($item['location'])): ?>
-                                                            <li><span class="fact-label">Where</span> <?= $h($item['location']) ?></li>
+                                                            <li><span class="fact-label">Where</span> <?= maps_link($item['location'], $trip['destination']) ?></li>
                                                         <?php endif; ?>
                                                         <?php if ($item['place_name'] !== null): ?>
                                                             <li><span class="fact-label">Place</span> <a href="/customer/trips/places.php?id=<?= (int) $tripId ?>#activity-<?= $itemId ?>"><?= $h($item['place_name']) ?></a><?php if ($item['place_lat'] !== null && $item['place_lon'] !== null): ?> · <a href="https://www.openstreetmap.org/directions?route=%3B<?= rawurlencode($item['place_lat'] . ',' . $item['place_lon']) ?>" target="_blank" rel="noopener noreferrer">Directions<span class="sr-only"> (opens OpenStreetMap in a new tab)</span></a><?php endif; ?></li>
@@ -506,7 +518,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                                 <?php endif; ?>
                                                 <?php if ($item['estimated_cost'] !== null || $item['actual_cost'] !== null): ?>
                                                     <p class="activity-cost">
-                                                        <?php if ($item['estimated_cost'] !== null): ?><span>Est. <?= $money($item['estimated_cost']) ?></span><?php endif; ?>
+                                                        <?php if ($item['estimated_cost'] !== null): ?><span title="Planned estimate <?= $h(money_symbol((float) $item['estimated_cost'], $trip['budget_currency'])) ?>, shown ±20%">Est. <?= money_range((float) $item['estimated_cost'], $trip['budget_currency']) ?></span><?php endif; ?>
                                                         <?php if ($item['actual_cost'] !== null): ?><span>Actual <?= $money($item['actual_cost']) ?></span><?php endif; ?>
                                                     </p>
                                                 <?php endif; ?>
@@ -524,10 +536,12 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                                                     <input type="hidden" name="item_id" value="<?= $itemId ?>">
                                                                     <input type="hidden" name="action" value="vote">
                                                                     <input type="hidden" name="vote" value="<?= $choice ?>">
-                                                                    <button type="submit" class="vote-button" aria-pressed="<?= $myVote === $value ? 'true' : 'false' ?>">
-                                                                        <span aria-hidden="true"><?= $choice === 'up' ? '▲' : '▼' ?></span>
-                                                                        <?= $choice === 'up' ? 'Vote up' : 'Vote down' ?>
-                                                                        <span class="vote-count"><?= (int) ($choice === 'up' ? $item['up_votes'] : $item['down_votes']) ?></span>
+                                                                    <button type="submit" class="vote-button vote-<?= $choice ?>" aria-pressed="<?= $myVote === $value ? 'true' : 'false' ?>" title="<?= $choice === 'up' ? 'Tell your group you want to keep this activity' : 'Tell your group you would rather skip or change this activity' ?>">
+                                                                        <svg class="vote-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="<?= $choice === 'up'
+                                                                            ? 'M2 21h3V9H2v12Zm20-10.5c0-1.1-.9-2-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6C6.2 8 6 8.5 6 9v10c0 1.1.9 2 2 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7v-1.5Z'
+                                                                            : 'M22 3h-3v12h3V3ZM2 13.5c0 1.1.9 2 2 2h6.3l-1 4.6v.3c0 .4.2.8.4 1.1l1.1 1.1 6.6-6.6c.4-.4.6-.9.6-1.4V5c0-1.1-.9-2-2-2H7c-.8 0-1.5.5-1.8 1.2l-3 7.1c-.1.2-.2.5-.2.7v1.5Z' ?>"/></svg>
+                                                                        <?= $choice === 'up' ? 'Recommend this trip' : 'Don&rsquo;t recommend this trip' ?>
+                                                                        <span class="vote-count" aria-label="<?= (int) ($choice === 'up' ? $item['up_votes'] : $item['down_votes']) ?> <?= $choice === 'up' ? 'recommend' : 'don\'t recommend' ?>"><?= (int) ($choice === 'up' ? $item['up_votes'] : $item['down_votes']) ?></span>
                                                                     </button>
                                                                 </form>
                                                             <?php endforeach; ?>
@@ -541,7 +555,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                                                 </form>
                                                             <?php endif; ?>
                                                         <?php else: ?>
-                                                            <span class="vote-summary"><?= (int) $item['up_votes'] ?> up · <?= (int) $item['down_votes'] ?> down</span>
+                                                            <span class="vote-summary"><span aria-hidden="true">👍</span> <?= (int) $item['up_votes'] ?> recommend · <span aria-hidden="true">👎</span> <?= (int) $item['down_votes'] ?> don&rsquo;t recommend</span>
                                                         <?php endif; ?>
                                                         <?php if ((int) $item['edited_after_feedback'] === 1): ?>
                                                             <span class="chip">Edited after feedback</span>
@@ -584,7 +598,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
 
                                                 <?php if ($itemComments || $canGiveFeedback): ?>
                                                     <details class="activity-comments disclosure">
-                                                        <summary><?= $itemComments ? (count($itemComments) === 1 ? '1 comment' : count($itemComments) . ' comments') : 'Comment' ?><span class="sr-only"> on <?= $h($item['title']) ?></span></summary>
+                                                        <summary><span><?= $itemComments ? (count($itemComments) === 1 ? '1 comment' : count($itemComments) . ' comments') : 'Comments' ?><span class="sr-only"> on <?= $h($item['title']) ?></span><span class="comment-sub"><?= $canGiveFeedback ? 'Ask a question or suggest a change to this activity' : 'What your group said about this activity' ?></span></span></summary>
                                                         <?php if ($itemComments): ?>
                                                             <ul class="comment-list">
                                                                 <?php foreach ($itemComments as $comment): ?>
@@ -602,6 +616,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                                                 <input type="hidden" name="item_id" value="<?= $itemId ?>">
                                                                 <input type="hidden" name="action" value="comment">
                                                                 <label for="comment-<?= $itemId ?>">Add a comment</label>
+                                                                <p class="field-hint">Everyone on the trip can read it, and they get a notification. For example: &ldquo;Can we start an hour later?&rdquo;</p>
                                                                 <textarea id="comment-<?= $itemId ?>" name="body" rows="2" maxlength="1000" required data-label="Comment"></textarea>
                                                                 <button type="submit" class="btn-secondary btn-sm">Post comment</button>
                                                             </form>
@@ -623,6 +638,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="trip_id" value="<?= (int) $trip['id'] ?>">
 
+                                <p class="form-legend"><span class="required-mark" aria-hidden="true">*</span> Required field. Everything else can be left blank.</p>
                                 <label for="title">Title</label>
                                 <input type="text" id="title" name="title" required maxlength="150" placeholder="e.g. Visit the museum" data-label="Title">
 
@@ -634,30 +650,31 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                                max="<?= $h($trip['end_date']) ?>">
                                     </div>
                                     <div>
-                                        <label for="item_time">Start time <span class="optional">(optional)</span></label>
+                                        <label for="item_time">Start time</label>
                                         <input type="time" id="item_time" name="item_time">
                                     </div>
                                     <div>
-                                        <label for="end_time">End time <span class="optional">(optional)</span></label>
+                                        <label for="end_time">End time</label>
                                         <input type="time" id="end_time" name="end_time" data-start-time="item_time" data-label="End time">
                                     </div>
                                 </div>
 
-                                <label for="location">Location <span class="optional">(optional)</span></label>
+                                <label for="location">Location</label>
                                 <input type="text" id="location" name="location" maxlength="150">
 
                                 <div class="form-grid">
                                     <div>
-                                        <label for="category">Category <span class="optional">(optional)</span></label>
+                                        <label for="category">Category</label>
                                         <select id="category" name="category">
-                                            <option value="">Uncategorized</option>
+                                            <option value="">Not sure yet (no category)</option>
                                             <?php foreach (ITINERARY_CATEGORIES as $value => $label): ?>
                                                 <option value="<?= $value ?>"><?= $label ?></option>
                                             <?php endforeach; ?>
                                         </select>
+                                        <p class="field-hint"><?= htmlspecialchars(ITINERARY_CATEGORY_HELP, ENT_QUOTES, 'UTF-8') ?></p>
                                     </div>
                                     <div>
-                                        <label for="assignee_id">Assigned to <span class="optional">(optional)</span></label>
+                                        <label for="assignee_id">Assigned to</label>
                                         <select id="assignee_id" name="assignee_id">
                                             <option value="">Unassigned</option>
                                             <?php foreach ($assignableMembers as $person): ?>
@@ -669,16 +686,16 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
 
                                 <div class="form-grid">
                                     <div>
-                                        <label for="estimated_cost">Estimated cost in <?= $h($trip['budget_currency']) ?> <span class="optional">(optional)</span></label>
+                                        <label for="estimated_cost">Estimated cost in <?= $h($trip['budget_currency']) ?></label>
                                         <input type="text" inputmode="decimal" id="estimated_cost" name="estimated_cost" placeholder="e.g. 1500.00" data-rule="money" data-label="Estimated cost">
                                     </div>
                                     <div>
-                                        <label for="actual_cost">Actual cost in <?= $h($trip['budget_currency']) ?> <span class="optional">(optional)</span></label>
+                                        <label for="actual_cost">Actual cost in <?= $h($trip['budget_currency']) ?></label>
                                         <input type="text" inputmode="decimal" id="actual_cost" name="actual_cost" placeholder="e.g. 1620.00" data-rule="money" data-label="Actual cost">
                                     </div>
                                 </div>
 
-                                <label for="notes">Notes <span class="optional">(optional)</span></label>
+                                <label for="notes">Notes</label>
                                 <textarea id="notes" name="notes" rows="3" maxlength="2000"></textarea>
 
                                 <button type="submit" class="btn-primary">Add activity</button>
@@ -768,7 +785,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
 
                         <details class="assist-tool disclosure" id="trip-ideas"<?= $planOpen ? ' open' : '' ?>>
                             <summary>
-                                <span><span class="assist-tool-title">Ideas for <?= $h($trip['destination']) ?></span><span class="assist-tool-sub"><?= $planKind === 'event' ? 'A suggested programme you can review, then add' : 'Suggested activities you can edit, then add' ?></span></span>
+                                <span><span class="assist-tool-title">Ideas for <?= $h($trip['destination']) ?></span><span class="assist-tool-sub"><?= $planKind === 'event' ? 'A suggested programme you can review, then add' : 'Suggested activities: pick the day, then add' ?></span></span>
                             </summary>
                             <div class="assist-tool-body">
                                 <p class="assist-privacy">Place details may be inaccurate; check them before you go. Your <?= $h(strtolower($w('Destination'))) ?>, dates, budget, number of <?= $planKind === 'event' ? 'guests' : 'travelers' ?>, planned costs, interests, and pace are sent to the AI service for this request.</p>
@@ -778,7 +795,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                     <div class="form-grid">
                                         <div>
                                             <label for="trip-interests">What do you enjoy?</label>
-                                            <input id="trip-interests" name="interests" maxlength="120" data-label="Interests" data-hint="Optional. Up to 120 characters." placeholder="<?= $planKind === 'event' ? 'Theme, games, music, food...' : 'Art, food, nature...' ?>" value="<?= $h($interests) ?>">
+                                            <input id="trip-interests" name="interests" maxlength="120" data-label="Interests" data-hint="Up to 120 characters." placeholder="<?= $planKind === 'event' ? 'Theme, games, music, food...' : 'Art, food, nature...' ?>" value="<?= $h($interests) ?>">
                                         </div>
                                         <?php if ($planKind === 'event'): ?>
                                             <div>
@@ -805,7 +822,7 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                                                 <input type="hidden" name="idea_set" value="<?= $h($ideaSet) ?>">
                                                 <input type="hidden" name="idea" value="<?= (int) $index ?>">
                                                 <p class="eyebrow">AI suggestion <?= $index + 1 ?></p>
-                                                <?= render_idea_details($idea, $trip['budget_currency']) ?>
+                                                <?= render_idea_details($idea, $trip['budget_currency'], $trip['destination']) ?>
                                                 <?= render_idea_day_select('idea-date-' . $index, 'item_date', $trip, $idea['date']) ?>
                                                 <button type="submit" class="btn-secondary btn-sm">Add to <?= $h($w('itinerary')) ?></button>
                                             </form>
@@ -981,13 +998,28 @@ $countdown = trip_countdown($trip['start_date'], $trip['end_date'], $trip['time_
                     <?php endif; ?>
                 </section>
 
-                <section class="card" aria-labelledby="details-title">
-                    <h2 id="details-title" class="card-title"><?= $h($w('Noun')) ?> details</h2>
-                    <dl class="kv-list kv-stacked">
-                        <div><dt>Currency</dt><dd><?= $h($trip['budget_currency']) ?></dd></div>
+                <section class="card trip-about" aria-labelledby="details-title">
+                    <h2 id="details-title" class="card-title">About this <?= $h($w('noun')) ?></h2>
+                    <div class="trip-purpose">
+                        <p class="trip-purpose-label">Purpose and notes</p>
                         <?php if (!empty($trip['notes'])): ?>
-                            <div><dt>Notes</dt><dd class="trip-notes"><?= nl2br($h($trip['notes'])) ?></dd></div>
+                            <p class="trip-notes"><?= nl2br($h($trip['notes'])) ?></p>
+                        <?php else: ?>
+                            <p class="muted">No purpose written yet.<?php if ($canEditDetails): ?> <a href="/customer/trips/edit.php?id=<?= (int) $trip['id'] ?>#notes">Add what this <?= $h($w('noun')) ?> is for</a><?php endif; ?></p>
                         <?php endif; ?>
+                    </div>
+                    <dl class="kv-list kv-stacked trip-about-facts">
+                        <div><dt>Where</dt><dd><?= maps_link($trip['destination']) ?></dd></div>
+                        <div><dt>When</dt><dd><?= $h($tripDates) ?> · <?= $tripLength ?> <?= $tripLength === 1 ? 'day' : 'days' ?></dd></div>
+                        <div><dt>Who</dt><dd><?php if (count($members) > 1): ?><?= count($members) ?> <?= $h($w('people')) ?>: <?php endif; ?><?= $h(implode(', ', array_map(fn($m) => explode(' ', trim($m['name']))[0], $members))) ?></dd></div>
+                        <div><dt>Budget</dt><dd><?php if ($budgetAmount): ?><?= $money($budgetAmount) ?> total<?php if ($planKind === 'trip'): ?> · about <?= $h(money_symbol($budgetAmount / max(1, count($members)) / max(1, $tripLength), $trip['budget_currency'])) ?> per person per day<?php endif; ?><?php else: ?>Not set<?php endif; ?></dd></div>
+                        <div><dt>Currency</dt><dd><?= $h($trip['budget_currency']) ?></dd></div>
+                        <div><dt>Status</dt><dd><?= $h($statusLabels[$trip['status']] ?? $trip['status']) ?> · <span class="muted"><?= $h([
+                            'planning' => 'still being planned; dates and activities may change.',
+                            'confirmed' => 'the plan is going ahead.',
+                            'completed' => 'the plan has taken place.',
+                            'cancelled' => 'the plan will not go ahead.',
+                        ][$trip['status']] ?? '') ?></span></dd></div>
                     </dl>
                 </section>
 

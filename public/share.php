@@ -59,6 +59,8 @@ if (is_logged_in()) {
     <meta name="csrf-token" content="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
     <title>Shared trip — TravelEase</title>
     <link rel="stylesheet" href="/assets/css/shares.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body class="share-public">
     <main class="share-page">

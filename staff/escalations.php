@@ -64,6 +64,8 @@ $escalations = $stmt->fetchAll();
         .escalation-trip-context ul { margin-top: 0.4rem; padding-left: 1.1rem; }
         .escalation-trip-context a { color: var(--stamp-dark); font-weight: 700; }
     </style>
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    <script src="/assets/js/theme.js"></script>
 </head>
 <body>
     <?php $navCurrent = 'queue'; require __DIR__ . '/../includes/partials/app_header.php'; ?>
